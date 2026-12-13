@@ -14,7 +14,7 @@ class ProfileScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final p = state.profile;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 10, 18, 130),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
       children: [
         const Text('حسابي', style: AppText.h1),
         const SizedBox(height: 18),

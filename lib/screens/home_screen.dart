@@ -64,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final done = _tasks.where((t) => t.status == TaskStatus.done).length;
     final issue = _tasks.where((t) => t.status == TaskStatus.issue).length;
     final total = _tasks.length;
-    final percent = total == 0 ? 0 : ((done + issue) * 100 / total).round();
+    final percent = total == 0 ? 0 : (done * 100 / total).round();
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -77,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
         await state.loadProjects();
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 10, 18, 120),
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
         children: [
           Row(
             children: [

@@ -41,7 +41,7 @@ class _HomeShellState extends State<HomeShell> {
     ];
 
     return Scaffold(
-      extendBody: true,
+      extendBody: false,
       body: GradientBackground(
         child: SafeArea(bottom: false, child: IndexedStack(index: _index, children: pages)),
       ),
