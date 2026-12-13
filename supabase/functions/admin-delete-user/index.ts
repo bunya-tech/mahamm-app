@@ -21,21 +21,27 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get('SUPABASE_URL')!;
   // Supabase بتحقن المفتاح بأكتر من اسم حسب نوع المشروع
-  let serviceKey =
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ??
-    Deno.env.get('SUPABASE_SECRET_KEY') ??
-    Deno.env.get('SERVICE_ROLE_KEY') ??
-    '';
+  const pick = (...names: string[]) => {
+    for (const n of names) {
+      const v = Deno.env.get(n) || '';
+      if (v.length > 20) return v;
+    }
+    return '';
+  };
+  let serviceKey = pick('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY', 'SERVICE_ROLE_KEY');
   if (!serviceKey) {
-    // المشاريع الجديدة بتحقن المفاتيح كـJSON اسمه SUPABASE_SECRET_KEYS
-    const raw = Deno.env.get('SUPABASE_SECRET_KEYS');
+    const raw = Deno.env.get('SUPABASE_SECRET_KEYS') || '';
     if (raw) {
       try {
         const o = JSON.parse(raw) as Record<string, string>;
-        serviceKey = (o.default ?? Object.values(o)[0] ?? '') as string;
+        serviceKey = o.default || Object.values(o)[0] || '';
       } catch (_) { /* ignore */ }
     }
   }
+  if (!serviceKey) {
+    return json({ error: 'no_service_key', envs: ['SUPABASE_SERVICE_ROLE_KEY','SUPABASE_SECRET_KEY','SUPABASE_SECRET_KEYS','SERVICE_ROLE_KEY'].map(n=>[n, (Deno.env.get(n)||'').length]) }, 500);
+  }
+
   const authHeader = req.headers.get('Authorization') ?? '';
   if (!authHeader.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
 
