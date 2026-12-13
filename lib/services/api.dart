@@ -118,16 +118,21 @@ class Api {
     return res.count;
   }
 
-  /// حذف مستخدم نهائيًا — عبر Edge Function بمفتاح service role.
+  /// حذف مستخدم نهائيًا — دالة SQL بصلاحيات عالية (SECURITY DEFINER)
+  /// بتتحقق من إن الطالب أدمن، وتمنع حذف النفس وآخر أدمن، وتسجل الإجراء.
   static Future<Map<String, dynamic>> deleteUser(String id) async {
-    final res = await client.functions.invoke('admin-delete-user', body: {'user_id': id});
-    if (res.status != 200) {
-      final data = res.data;
-      final msg = data is Map ? (data['message'] ?? data['error'] ?? 'تعذر حذف المستخدم.') : 'تعذر حذف المستخدم.';
-      throw ApiException(msg.toString());
+    try {
+      final res = await client.rpc('admin_delete_user', params: {'p_user_id': id});
+      Cache.removeWhere((k) => k.startsWith('users') || k.startsWith('tasks:') || k == 'projects');
+      return (res is Map) ? Map<String, dynamic>.from(res) : <String, dynamic>{};
+    } on PostgrestException catch (e) {
+      final m = e.message;
+      if (m.contains('cannot_delete_self')) throw ApiException('مش مسموح تحذف حسابك انت.');
+      if (m.contains('last_admin')) throw ApiException('ده آخر أدمن في النظام، مينفعش يتحذف.');
+      if (m.contains('not_allowed')) throw ApiException('مش مسموح لك تحذف مستخدمين.');
+      if (m.contains('not_found')) throw ApiException('المستخدم مش موجود.');
+      throw ApiException('تعذر حذف المستخدم: $m');
     }
-    Cache.removeWhere((k) => k.startsWith('users') || k.startsWith('tasks:') || k == 'projects');
-    return (res.data is Map) ? Map<String, dynamic>.from(res.data as Map) : <String, dynamic>{};
   }
 
   // ---------- projects ----------

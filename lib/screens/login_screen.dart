@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../config/app_config.dart';
 import '../state/app_state.dart';
@@ -70,7 +71,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   GlassCard(
                     padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
                     radius: 30,
-                    child: Form(
+                    child: AutofillGroup(
+                      child: Form(
                       key: _formKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,11 +105,22 @@ class _LoginScreenState extends State<LoginScreen> {
                           TextFormField(
                             controller: _email,
                             keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
                             textDirection: TextDirection.ltr,
+                            autofillHints: const [AutofillHints.email, AutofillHints.username],
+                            enableInteractiveSelection: true,
+                            enableSuggestions: false,
+                            autocorrect: false,
                             style: AppText.body,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: 'البريد الإلكتروني',
-                              prefixIcon: Icon(Icons.alternate_email_rounded, size: 19, color: AppColors.textFaint),
+                              prefixIcon: const Icon(Icons.alternate_email_rounded, size: 19, color: AppColors.textFaint),
+                              suffixIcon: _PasteButton(
+                                onPaste: (t) => setState(() {
+                                  _email.text = t.trim();
+                                  _email.selection = TextSelection.collapsed(offset: _email.text.length);
+                                }),
+                              ),
                             ),
                             validator: (v) => (v == null || !v.contains('@')) ? 'اكتب إيميل صحيح' : null,
                           ),
@@ -115,17 +128,35 @@ class _LoginScreenState extends State<LoginScreen> {
                           TextFormField(
                             controller: _password,
                             obscureText: _obscure,
+                            textInputAction: TextInputAction.done,
+                            autofillHints: const [AutofillHints.password],
+                            enableInteractiveSelection: true,
+                            enableSuggestions: false,
+                            autocorrect: false,
                             style: AppText.body,
                             decoration: InputDecoration(
                               hintText: 'كلمة المرور',
                               prefixIcon: const Icon(Icons.lock_outline_rounded, size: 19, color: AppColors.textFaint),
-                              suffixIcon: IconButton(
-                                onPressed: () => setState(() => _obscure = !_obscure),
-                                icon: Icon(
-                                  _obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                                  size: 19,
-                                  color: AppColors.textFaint,
-                                ),
+                              suffixIcon: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _PasteButton(
+                                    onPaste: (t) => setState(() {
+                                      _password.text = t;
+                                      _password.selection =
+                                          TextSelection.collapsed(offset: _password.text.length);
+                                    }),
+                                  ),
+                                  IconButton(
+                                    tooltip: _obscure ? 'إظهار الباسورد' : 'إخفاء الباسورد',
+                                    onPressed: () => setState(() => _obscure = !_obscure),
+                                    icon: Icon(
+                                      _obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                                      size: 19,
+                                      color: AppColors.textFaint,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             validator: (v) => (v == null || v.length < 6) ? 'الباسورد قصير' : null,
@@ -161,6 +192,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ],
                       ),
                     ),
+                    ),
                   ),
                   const SizedBox(height: 26),
                   Text('الإصدار ${AppConfig.appVersion}', style: AppText.caption),
@@ -170,6 +202,36 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// زرار لصق صريح جانب الخانة — بعض لوحات المفاتيح ما بتظهرش قائمة اللصق بالضغط المطول.
+class _PasteButton extends StatelessWidget {
+  final void Function(String) onPaste;
+  const _PasteButton({required this.onPaste});
+
+  Future<void> _paste(BuildContext context) async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text ?? '';
+    if (text.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('مفيش نص في الحافظة', style: TextStyle(fontFamily: 'Cairo')),
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+      return;
+    }
+    onPaste(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'لصق',
+      onPressed: () => _paste(context),
+      icon: const Icon(Icons.content_paste_rounded, size: 18, color: AppColors.textFaint),
     );
   }
 }
