@@ -77,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
         await state.loadProjects();
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 110),
         children: [
           Row(
             children: [
