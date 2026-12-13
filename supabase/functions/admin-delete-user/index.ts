@@ -21,11 +21,21 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get('SUPABASE_URL')!;
   // Supabase بتحقن المفتاح بأكتر من اسم حسب نوع المشروع
-  const serviceKey =
+  let serviceKey =
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ??
     Deno.env.get('SUPABASE_SECRET_KEY') ??
     Deno.env.get('SERVICE_ROLE_KEY') ??
     '';
+  if (!serviceKey) {
+    // المشاريع الجديدة بتحقن المفاتيح كـJSON اسمه SUPABASE_SECRET_KEYS
+    const raw = Deno.env.get('SUPABASE_SECRET_KEYS');
+    if (raw) {
+      try {
+        const o = JSON.parse(raw) as Record<string, string>;
+        serviceKey = (o.default ?? Object.values(o)[0] ?? '') as string;
+      } catch (_) { /* ignore */ }
+    }
+  }
   const authHeader = req.headers.get('Authorization') ?? '';
   if (!authHeader.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
 
