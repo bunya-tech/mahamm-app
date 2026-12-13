@@ -20,7 +20,12 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
   const url = Deno.env.get('SUPABASE_URL')!;
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  // Supabase بتحقن المفتاح بأكتر من اسم حسب نوع المشروع
+  const serviceKey =
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ??
+    Deno.env.get('SUPABASE_SECRET_KEY') ??
+    Deno.env.get('SERVICE_ROLE_KEY') ??
+    '';
   const authHeader = req.headers.get('Authorization') ?? '';
   if (!authHeader.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
 
@@ -32,8 +37,10 @@ Deno.serve(async (req) => {
   const callerId = userData.user.id;
 
   const { data: caller, error: callerErr } = await admin
-    .from('profiles').select('id, role, full_name').eq('id', callerId).single();
-  if (callerErr || caller?.role !== 'admin') return json({ error: 'forbidden' }, 403);
+    .from('profiles').select('id, role, full_name').eq('id', callerId).maybeSingle();
+  if (callerErr) return json({ error: 'caller_lookup_failed', detail: callerErr.message }, 500);
+  if (!caller) return json({ error: 'caller_not_found', serviceKeyPresent: serviceKey.length > 0 }, 403);
+  if (caller.role !== 'admin') return json({ error: 'forbidden', role: caller.role }, 403);
 
   // 2) الهدف
   let body: { user_id?: string } = {};
