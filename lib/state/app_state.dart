@@ -13,6 +13,7 @@ class AppState extends ChangeNotifier {
   int unread = 0;
   bool loading = true;
   String? error;
+  String? lastError;
   RealtimeChannel? _channel;
 
   bool get signedIn => Supabase.instance.client.auth.currentSession != null;
@@ -66,17 +67,28 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> refreshAll() async {
-    profile = await Api.myProfile();
+    try {
+      profile = await Api.myProfile();
+    } catch (e) {
+      lastError = 'profile: $e';
+      rethrow;
+    }
     if (!profile!.isActive) {
       await Api.signOut();
       throw ApiException('الحساب موقوف. كلم الأدمن.');
     }
-    await Future.wait([
-      loadProjects(),
-      loadNotifications(),
-      loadFocus(),
-      if (isAdmin || canManage) loadUsers(),
-    ]);
+    for (final step in <Future<void> Function()>[
+      loadProjects,
+      loadNotifications,
+      loadFocus,
+      if (isAdmin || canManage) loadUsers,
+    ]) {
+      try {
+        await step();
+      } catch (e) {
+        lastError = '${lastError ?? ''} | $e';
+      }
+    }
     _listenNotifications();
     loading = false;
     notifyListeners();

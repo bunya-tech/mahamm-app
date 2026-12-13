@@ -37,7 +37,8 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await context.read<AppState>().signIn(_email.text, _password.text);
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('ApiException: ', ''));
+      final st = context.read<AppState>();
+      setState(() => _error = (st.lastError ?? e.toString()).replaceFirst('ApiException: ', ''));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
