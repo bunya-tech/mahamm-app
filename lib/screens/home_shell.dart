@@ -88,7 +88,7 @@ class _GlassNavBar extends StatelessWidget {
       top: false,
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
           color: const Color(0xE6101838),
           borderRadius: BorderRadius.circular(30),
@@ -105,9 +105,9 @@ class _GlassNavBar extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: onVoice,
                 child: Container(
-                  width: 44,
-                  height: 44,
-                  margin: const EdgeInsetsDirectional.only(start: 2, end: 4),
+                  width: 40,
+                  height: 40,
+                  margin: const EdgeInsetsDirectional.only(start: 0, end: 2),
                   decoration: BoxDecoration(
                     gradient: AppGradients.primary,
                     shape: BoxShape.circle,
@@ -115,7 +115,7 @@ class _GlassNavBar extends StatelessWidget {
                       BoxShadow(color: AppColors.violet.withValues(alpha: 0.45), blurRadius: 14),
                     ],
                   ),
-                  child: const Icon(Icons.mic_rounded, color: Colors.white, size: 22),
+                  child: const Icon(Icons.mic_rounded, color: Colors.white, size: 20),
                 ),
               ),
             for (var i = 0; i < items.length; i++)
@@ -164,15 +164,19 @@ class _GlassNavBar extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          items[i].label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 10.5,
-                            fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
-                            color: i == index ? Colors.white : AppColors.textFaint,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            items[i].label,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 10.5,
+                              height: 1.1,
+                              fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
+                              color: i == index ? Colors.white : AppColors.textFaint,
+                            ),
                           ),
                         ),
                       ],

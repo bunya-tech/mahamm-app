@@ -130,7 +130,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       ),
                       const SizedBox(height: 20),
                       SectionTitle(
-                        title: 'قوائم المهام',
+                        title: 'الليستات',
                         action: state.canEdit ? 'إضافة ليست' : null,
                         onAction: _newList,
                       ),

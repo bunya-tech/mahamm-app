@@ -113,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             autocorrect: false,
                             style: AppText.body,
                             decoration: InputDecoration(
-                              hintText: 'البريد الإلكتروني',
+                              hintText: 'الإيميل',
                               prefixIcon: const Icon(Icons.alternate_email_rounded, size: 19, color: AppColors.textFaint),
                               suffixIcon: _PasteButton(
                                 onPaste: (t) => setState(() {
