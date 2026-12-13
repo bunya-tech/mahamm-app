@@ -1,5 +1,11 @@
 
+import 'dart:io' show File;
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:just_audio/just_audio.dart';
+import 'package:record/record.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -30,6 +36,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   String? _error;
   bool _busy = false;
   final _noteController = TextEditingController();
+  final AudioRecorder _recorder = AudioRecorder();
+  bool _recording = false;
+  DateTime? _recordStart;
 
   @override
   void initState() {
@@ -90,6 +99,44 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _toggleRecord() async {
+    if (_recording) {
+      final path = await _recorder.stop();
+      final seconds = _recordStart == null ? null : DateTime.now().difference(_recordStart!).inSeconds;
+      setState(() => _recording = false);
+      if (path == null) return;
+      setState(() => _busy = true);
+      try {
+        Uint8List bytes;
+        if (kIsWeb) {
+          bytes = (await http.get(Uri.parse(path))).bodyBytes;
+        } else {
+          bytes = await File(path).readAsBytes();
+        }
+        await Api.addMediaNote(taskId: _task!.id, kind: NoteKind.audio, bytes: bytes, extension: 'm4a', durationSeconds: seconds);
+        await _load();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مقدرتش أرفع التسجيل.')));
+        }
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      return;
+    }
+    if (!await _recorder.hasPermission()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('التطبيق محتاج إذن المايك.')));
+      }
+      return;
+    }
+    await _recorder.start(const RecordConfig(), path: 'note_${DateTime.now().millisecondsSinceEpoch}.m4a');
+    setState(() {
+      _recording = true;
+      _recordStart = DateTime.now();
+    });
   }
 
   Future<void> _addImage() async {
@@ -273,6 +320,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 child: Row(
                   children: [
                     IconPill(icon: Icons.image_outlined, size: 38, tooltip: 'صورة', onTap: _addImage),
+                    const SizedBox(width: 6),
+                    IconPill(
+                      icon: _recording ? Icons.stop_circle_rounded : Icons.mic_none_rounded,
+                      size: 38,
+                      tooltip: _recording ? 'إيقاف التسجيل' : 'ملاحظة صوتية',
+                      onTap: _toggleRecord,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
@@ -403,11 +457,45 @@ class _RemoteImage extends StatelessWidget {
   }
 }
 
-class _AudioNote extends StatelessWidget {
+class _AudioNote extends StatefulWidget {
   final TaskNote note;
   const _AudioNote({required this.note});
   @override
+  State<_AudioNote> createState() => _AudioNoteState();
+}
+
+class _AudioNoteState extends State<_AudioNote> {
+  final _player = AudioPlayer();
+  bool _loading = false;
+
+  Future<void> _play() async {
+    if (_player.playing) {
+      await _player.pause();
+      setState(() {});
+      return;
+    }
+    setState(() => _loading = true);
+    try {
+      if (_player.duration == null && widget.note.mediaPath != null) {
+        final url = await Api.signedMediaUrl(widget.note.mediaPath!);
+        await _player.setUrl(url);
+      }
+      _player.play();
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final note = widget.note;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -424,7 +512,16 @@ class _AudioNote extends StatelessWidget {
             style: AppText.body.copyWith(fontSize: 13),
           ),
           const Spacer(),
-          const Icon(Icons.play_circle_fill_rounded, color: AppColors.cyan, size: 26),
+          _loading
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.cyan))
+              : GestureDetector(
+                  onTap: _play,
+                  child: Icon(
+                    _player.playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
+                    color: AppColors.cyan,
+                    size: 28,
+                  ),
+                ),
         ],
       ),
     );
