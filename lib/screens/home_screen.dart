@@ -9,7 +9,6 @@ import '../widgets/common.dart';
 import '../widgets/delete.dart';
 import '../widgets/skeleton.dart';
 import 'task_detail_screen.dart';
-import 'voice_task_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -51,7 +50,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: state.canEdit ? const VoiceFab() : null,
       body: RefreshIndicator(
       color: AppColors.cyan,
       backgroundColor: AppColors.surface,
@@ -350,38 +348,6 @@ class TaskCard extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class VoiceFab extends StatelessWidget {
-  const VoiceFab({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return FloatingActionButton.extended(
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const VoiceTaskScreen()),
-      ),
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      label: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        decoration: BoxDecoration(
-          gradient: AppGradients.primary,
-          borderRadius: BorderRadius.circular(100),
-          boxShadow: [
-            BoxShadow(color: AppColors.violet.withValues(alpha: 0.5), blurRadius: 26, offset: const Offset(0, 10)),
-          ],
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.mic_rounded, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Text('تاسك بالصوت', style: AppText.button),
-          ],
-        ),
       ),
     );
   }

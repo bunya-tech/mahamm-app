@@ -9,6 +9,7 @@ import 'home_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
 import 'projects_screen.dart';
+import 'voice_task_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -50,6 +51,11 @@ class _HomeShellState extends State<HomeShell> {
         index: _index,
         unread: state.unread,
         onTap: (i) => setState(() => _index = i),
+        onVoice: state.canEdit
+            ? () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const VoiceTaskScreen()),
+                )
+            : null,
       ),
     );
   }
@@ -66,12 +72,14 @@ class _GlassNavBar extends StatelessWidget {
   final int index;
   final int unread;
   final ValueChanged<int> onTap;
+  final VoidCallback? onVoice;
 
   const _GlassNavBar({
     required this.items,
     required this.index,
     required this.unread,
     required this.onTap,
+    this.onVoice,
   });
 
   @override
@@ -92,6 +100,24 @@ class _GlassNavBar extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
+            if (onVoice != null)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onVoice,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  margin: const EdgeInsetsDirectional.only(start: 2, end: 4),
+                  decoration: BoxDecoration(
+                    gradient: AppGradients.primary,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(color: AppColors.violet.withValues(alpha: 0.45), blurRadius: 14),
+                    ],
+                  ),
+                  child: const Icon(Icons.mic_rounded, color: Colors.white, size: 22),
+                ),
+              ),
             for (var i = 0; i < items.length; i++)
               Expanded(
                 child: GestureDetector(
