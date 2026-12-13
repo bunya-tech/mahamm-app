@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../services/api.dart';
+import '../services/cache.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
@@ -53,6 +54,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   Future<void> _load({bool fresh = false}) async {
+    final hadCache = Cache.has('task:${widget.taskId}');
     if (!fresh) {
       setState(() {
         _loading = _task == null;
@@ -72,7 +74,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         _log = res[2] as List<StatusLogEntry>;
         _loading = false;
       });
-      if (!fresh) _load(fresh: true);
+      if (!fresh && hadCache) _load(fresh: true);
     } catch (e) {
       if (!mounted) return;
       setState(() {

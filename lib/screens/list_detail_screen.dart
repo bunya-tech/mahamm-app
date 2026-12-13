@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/api.dart';
+import '../services/cache.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
@@ -32,6 +33,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
   }
 
   Future<void> _load({bool fresh = false}) async {
+    final hadCache = Cache.has('tasks:list:${widget.list.id}');
     if (!fresh) {
       setState(() {
         _loading = _tasks.isEmpty;
@@ -45,7 +47,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
         _tasks = tasks;
         _loading = false;
       });
-      if (!fresh) _load(fresh: true);
+      if (!fresh && hadCache) _load(fresh: true);
     } catch (e) {
       if (!mounted) return;
       setState(() {

@@ -44,6 +44,13 @@ class AppState extends ChangeNotifier {
     Cache.setScope(Api.userId);
     Api.resetRequests();
 
+    // أول فتحة في العمر: موجة واحدة بس بدل ما نكرر نفس الطلبات
+    if (!Cache.has('profile:${Api.userId}')) {
+      await refreshAll();
+      Perf.mark('boot-cold', sw, requests: Api.requestCount, cached: false);
+      return;
+    }
+
     // 1) كاش: الشاشة تتفتح فورًا ببيانات حقيقية
     try {
       profile = await Api.myProfile();

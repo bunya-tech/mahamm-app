@@ -19,6 +19,8 @@ class Cache {
 
   static String _k(String key) => 'mcache:$_scope:$key';
 
+  static bool has(String key) => _prefs?.getString(_k(key)) != null;
+
   static dynamic get(String key) {
     final raw = _prefs?.getString(_k(key));
     if (raw == null) return null;
