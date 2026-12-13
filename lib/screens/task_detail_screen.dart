@@ -1,0 +1,432 @@
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+
+
+
+import '../models/models.dart';
+import '../services/api.dart';
+import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/common.dart';
+import 'visibility_screen.dart';
+
+class TaskDetailScreen extends StatefulWidget {
+  final String taskId;
+  const TaskDetailScreen({super.key, required this.taskId});
+
+  @override
+  State<TaskDetailScreen> createState() => _TaskDetailScreenState();
+}
+
+class _TaskDetailScreenState extends State<TaskDetailScreen> {
+  TaskItem? _task;
+  List<TaskNote> _notes = [];
+  List<StatusLogEntry> _log = [];
+  bool _loading = true;
+  String? _error;
+  bool _busy = false;
+  final _noteController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final task = await Api.task(widget.taskId);
+      final notes = await Api.notes(widget.taskId);
+      final log = await Api.statusLog(widget.taskId);
+      if (!mounted) return;
+      setState(() {
+        _task = task;
+        _notes = notes;
+        _log = log;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'مش قادر أفتح التاسك دي.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _setStatus(TaskStatus s) async {
+    if (_busy || _task == null) return;
+    setState(() => _busy = true);
+    try {
+      await Api.setStatus(_task!.id, s);
+      await _load();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _addTextNote() async {
+    final text = _noteController.text.trim();
+    if (text.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      await Api.addTextNote(_task!.id, text);
+      _noteController.clear();
+      await _load();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _addImage() async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+    if (file == null) return;
+    setState(() => _busy = true);
+    try {
+      final bytes = await file.readAsBytes();
+      await Api.addMediaNote(
+        taskId: _task!.id,
+        kind: NoteKind.image,
+        bytes: bytes,
+        extension: 'jpg',
+      );
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مقدرتش أرفع الصورة.')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: GradientBackground(
+        child: SafeArea(
+          child: _loading
+              ? const LoadingView()
+              : _error != null
+                  ? ErrorView(message: _error!, onRetry: _load)
+                  : _body(state),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(AppState state) {
+    final t = _task!;
+    final df = DateFormat('d MMMM yyyy', 'ar');
+    final tf = DateFormat('d MMM - h:mm a', 'ar');
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 18, 0),
+          child: Row(
+            children: [
+              IconPill(icon: Icons.arrow_forward_rounded, onTap: () => Navigator.of(context).pop()),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.projectName ?? '', style: AppText.caption),
+                    Text(t.listTitle ?? '', style: AppText.caption),
+                  ],
+                ),
+              ),
+              if (state.canManage)
+                IconPill(
+                  icon: Icons.visibility_outlined,
+                  tooltip: 'مين يشوف التاسك',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => VisibilityScreen(targetId: t.id, title: t.title, isList: false),
+                  )),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 120),
+            children: [
+              GlassCard(
+                radius: 28,
+                padding: const EdgeInsets.all(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0x2E7C5CFF), Color(0x0AFFFFFF)],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(t.title, style: AppText.h2)),
+                        if (t.isPrivate)
+                          const Icon(Icons.lock_outline_rounded, size: 16, color: AppColors.textFaint),
+                      ],
+                    ),
+                    if (t.description.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(t.description, style: AppText.bodyDim),
+                    ],
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        UserAvatar(name: t.assigneeName ?? '؟', size: 32),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('مسند لـ', style: AppText.caption),
+                            Text(t.assigneeName ?? 'مش مسند', style: AppText.body.copyWith(fontSize: 13.5)),
+                          ],
+                        ),
+                        const Spacer(),
+                        if (t.dueDate != null)
+                          StatusChip(
+                            label: df.format(t.dueDate!),
+                            color: AppColors.blue,
+                            icon: Icons.event_rounded,
+                            compact: true,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              const SectionTitle(title: 'الحالة'),
+              Row(
+                children: TaskStatus.values.map((s) {
+                  final selected = t.status == s;
+                  final color = s == TaskStatus.todo
+                      ? AppColors.amber
+                      : s == TaskStatus.done
+                          ? AppColors.mint
+                          : AppColors.rose;
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: GestureDetector(
+                        onTap: state.canEdit ? () => _setStatus(s) : null,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                          decoration: BoxDecoration(
+                            color: selected ? color.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                                color: selected ? color.withValues(alpha: 0.6) : AppColors.stroke),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                s == TaskStatus.todo
+                                    ? Icons.schedule_rounded
+                                    : s == TaskStatus.done
+                                        ? Icons.check_circle_rounded
+                                        : Icons.report_problem_rounded,
+                                size: 19,
+                                color: selected ? color : AppColors.textFaint,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                s.shortLabel,
+                                textAlign: TextAlign.center,
+                                style: AppText.caption.copyWith(
+                                    color: selected ? color : AppColors.textFaint, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 22),
+              SectionTitle(title: 'ملاحظات', trailing: Text('${_notes.length}', style: AppText.caption)),
+              GlassCard(
+                radius: 22,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Row(
+                  children: [
+                    IconPill(icon: Icons.image_outlined, size: 38, tooltip: 'صورة', onTap: _addImage),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _noteController,
+                        style: AppText.body.copyWith(fontSize: 13.5),
+                        decoration: const InputDecoration(
+                          hintText: 'اكتب ملاحظة…',
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onSubmitted: (_) => _addTextNote(),
+                      ),
+                    ),
+                    IconPill(icon: Icons.send_rounded, size: 38, tooltip: 'إرسال', onTap: _addTextNote),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_notes.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text('مفيش ملاحظات على التاسك دي لسه.', style: AppText.caption, textAlign: TextAlign.center),
+                )
+              else
+                ..._notes.map((n) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _NoteTile(note: n, timeText: tf.format(n.createdAt)),
+                    )),
+              const SizedBox(height: 22),
+              const SectionTitle(title: 'سجل الحالة'),
+              ..._log.map((e) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.cyan),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '${e.from == null ? 'إنشاء' : e.from!.shortLabel} ← ${e.to.shortLabel}'
+                            '${e.changerName != null ? ' · ${e.changerName}' : ''}',
+                            style: AppText.bodyDim.copyWith(fontSize: 12.5),
+                          ),
+                        ),
+                        Text(tf.format(e.createdAt), style: AppText.caption.copyWith(fontSize: 10.5)),
+                      ],
+                    ),
+                  )),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _NoteTile extends StatelessWidget {
+  final TaskNote note;
+  final String timeText;
+  const _NoteTile({required this.note, required this.timeText});
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      radius: 20,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              UserAvatar(name: note.authorName ?? '؟', size: 26),
+              const SizedBox(width: 8),
+              Text(note.authorName ?? '', style: AppText.caption.copyWith(color: AppColors.textDim)),
+              const Spacer(),
+              Text(timeText, style: AppText.caption.copyWith(fontSize: 10.5)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (note.kind == NoteKind.text)
+            Text(note.body, style: AppText.body.copyWith(fontSize: 13.5))
+          else if (note.kind == NoteKind.image)
+            _RemoteImage(path: note.mediaPath)
+          else
+            _AudioNote(note: note),
+          if (note.kind != NoteKind.text && note.body.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(note.body, style: AppText.bodyDim.copyWith(fontSize: 12.5)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RemoteImage extends StatelessWidget {
+  final String? path;
+  const _RemoteImage({required this.path});
+  @override
+  Widget build(BuildContext context) {
+    if (path == null) return const SizedBox.shrink();
+    return FutureBuilder<String>(
+      future: Api.signedMediaUrl(path!),
+      builder: (context, snap) {
+        if (!snap.hasData) {
+          return Container(
+            height: 140,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Center(child: LoadingView()),
+          );
+        }
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Image.network(snap.data!, height: 190, width: double.infinity, fit: BoxFit.cover),
+        );
+      },
+    );
+  }
+}
+
+class _AudioNote extends StatelessWidget {
+  final TaskNote note;
+  const _AudioNote({required this.note});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.violet.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.violet.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.graphic_eq_rounded, color: AppColors.cyan, size: 20),
+          const SizedBox(width: 10),
+          Text(
+            note.durationSeconds != null ? 'ملاحظة صوتية · ${note.durationSeconds}ث' : 'ملاحظة صوتية',
+            style: AppText.body.copyWith(fontSize: 13),
+          ),
+          const Spacer(),
+          const Icon(Icons.play_circle_fill_rounded, color: AppColors.cyan, size: 26),
+        ],
+      ),
+    );
+  }
+}

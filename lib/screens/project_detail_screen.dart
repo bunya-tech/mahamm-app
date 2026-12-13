@@ -1,0 +1,344 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../models/models.dart';
+import '../services/api.dart';
+import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/common.dart';
+import 'list_detail_screen.dart';
+
+class ProjectDetailScreen extends StatefulWidget {
+  final Project project;
+  const ProjectDetailScreen({super.key, required this.project});
+
+  @override
+  State<ProjectDetailScreen> createState() => _ProjectDetailScreenState();
+}
+
+class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
+  List<TaskListModel> _lists = [];
+  List<Profile> _members = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final lists = await Api.lists(widget.project.id);
+      final members = await Api.projectMembers(widget.project.id);
+      if (!mounted) return;
+      setState(() {
+        _lists = lists;
+        _members = members;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'مش قادر أجيب بيانات المشروع.';
+        _loading = false;
+      });
+    }
+  }
+
+  int get _total => _lists.fold(0, (s, l) => s + l.totalTasks);
+  int get _done => _lists.fold(0, (s, l) => s + l.doneTasks);
+  int get _percent => _total == 0 ? 0 : ((_done * 100) / _total).round();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: GradientBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 18, 0),
+                child: Row(
+                  children: [
+                    IconPill(icon: Icons.arrow_forward_rounded, onTap: () => Navigator.of(context).pop()),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(widget.project.name, style: AppText.h2, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    if (state.canManage)
+                      IconPill(icon: Icons.person_add_alt_rounded, tooltip: 'أعضاء المشروع', onTap: () => _manageMembers()),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  color: AppColors.cyan,
+                  backgroundColor: AppColors.surface,
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 120),
+                    children: [
+                      GlassCard(
+                        radius: 28,
+                        padding: const EdgeInsets.all(20),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                          colors: [Color(0x337C5CFF), Color(0x0F2E8BFF)],
+                        ),
+                        child: Row(
+                          children: [
+                            ProgressRing(
+                              value: _percent / 100,
+                              size: 84,
+                              stroke: 9,
+                              center: Text('$_percent%',
+                                  style: AppText.h3.copyWith(fontSize: 15)),
+                            ),
+                            const SizedBox(width: 18),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('تقدم المشروع', style: AppText.h3),
+                                  const SizedBox(height: 6),
+                                  Text('$_done مكتمل من $_total تاسك', style: AppText.bodyDim),
+                                  const SizedBox(height: 8),
+                                  Text('${_lists.length} ليست · ${_members.length} عضو', style: AppText.caption),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SectionTitle(
+                        title: 'قوائم المهام',
+                        action: state.canEdit ? 'إضافة ليست' : null,
+                        onAction: _newList,
+                      ),
+                      if (_loading)
+                        const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: LoadingView())
+                      else if (_error != null)
+                        ErrorView(message: _error!, onRetry: _load)
+                      else if (_lists.isEmpty)
+                        EmptyState(
+                          icon: Icons.list_alt_rounded,
+                          title: 'مفيش ليستات في المشروع',
+                          subtitle: 'الليست هي مجموعة تاسكات جوه المشروع (زي: تيست المشروع).',
+                          action: state.canEdit
+                              ? PillButton(label: 'إضافة ليست', icon: Icons.add_rounded, onTap: _newList, expand: false)
+                              : null,
+                        )
+                      else
+                        ..._lists.map((l) => Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _ListCard(
+                                list: l,
+                                onTap: () async {
+                                  await Navigator.of(context).push(MaterialPageRoute(
+                                      builder: (_) => ListDetailScreen(list: l, project: widget.project)));
+                                  if (mounted) _load();
+                                },
+                              ),
+                            )),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _newList() async {
+    final title = TextEditingController();
+    final desc = TextEditingController();
+    bool isPrivate = false;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF101838),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: SheetHandle()),
+              const Text('ليست جديدة', style: AppText.h2),
+              const SizedBox(height: 16),
+              TextField(controller: title, decoration: const InputDecoration(hintText: 'اسم الليست'), style: AppText.body),
+              const SizedBox(height: 12),
+              TextField(
+                  controller: desc,
+                  decoration: const InputDecoration(hintText: 'وصف (اختياري)'),
+                  style: AppText.body),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                value: isPrivate,
+                onChanged: (v) => setSheet(() => isPrivate = v),
+                activeThumbColor: AppColors.cyan,
+                contentPadding: EdgeInsets.zero,
+                title: const Text('ليست خاصة', style: AppText.body),
+                subtitle: const Text('تظهر بس للي تختارهم', style: AppText.caption),
+              ),
+              const SizedBox(height: 12),
+              PillButton(
+                label: 'إضافة',
+                onTap: () async {
+                  if (title.text.trim().isEmpty) return;
+                  await Api.createList(widget.project.id, title.text.trim(),
+                      description: desc.text.trim(), isPrivate: isPrivate);
+                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok == true) _load();
+  }
+
+  Future<void> _manageMembers() async {
+    final state = context.read<AppState>();
+    if (state.users.isEmpty) await state.loadUsers();
+    if (!mounted) return;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF101838),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: SheetHandle()),
+              const Text('أعضاء المشروع', style: AppText.h2),
+              const SizedBox(height: 6),
+              const Text('اللي تضيفه هنا يقدر يشوف المشروع وتاسكاته', style: AppText.caption),
+              const SizedBox(height: 14),
+              ...state.users.map((u) {
+                final isMember = _members.any((m) => m.id == u.id);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GlassCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    radius: 18,
+                    child: Row(
+                      children: [
+                        UserAvatar(name: u.fullName, size: 34),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(u.fullName, style: AppText.body),
+                              Text('${u.role.label} · ${u.email}',
+                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: isMember,
+                          activeThumbColor: AppColors.cyan,
+                          onChanged: (v) async {
+                            if (v) {
+                              await Api.addProjectMember(widget.project.id, u.id, AppRole.member);
+                            } else {
+                              await ApiMembers.removeProjectMember(widget.project.id, u.id);
+                            }
+                            final members = await Api.projectMembers(widget.project.id);
+                            if (ctx.mounted) {
+                              setSheet(() => _members = members);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted) _load();
+  }
+}
+
+class _ListCard extends StatelessWidget {
+  final TaskListModel list;
+  final VoidCallback onTap;
+  const _ListCard({required this.list, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      padding: const EdgeInsets.all(16),
+      radius: 24,
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              gradient: AppGradients.cool,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [BoxShadow(color: AppColors.blue.withValues(alpha: 0.35), blurRadius: 16)],
+            ),
+            child: const Icon(Icons.list_alt_rounded, color: Colors.white, size: 21),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(list.title, style: AppText.h3.copyWith(fontSize: 15),
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                    if (list.isPrivate)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 6),
+                        child: Icon(Icons.lock_outline_rounded, size: 14, color: AppColors.textFaint),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(100),
+                  child: LinearProgressIndicator(
+                    value: list.percent / 100,
+                    minHeight: 5,
+                    backgroundColor: Colors.white.withValues(alpha: 0.08),
+                    valueColor: const AlwaysStoppedAnimation(AppColors.cyan),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text('${list.doneTasks}/${list.totalTasks} تاسك · ${list.percent}%', style: AppText.caption),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

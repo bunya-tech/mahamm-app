@@ -1,0 +1,385 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../models/models.dart';
+import '../services/api.dart';
+import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/common.dart';
+import 'task_detail_screen.dart';
+import 'voice_task_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  List<TaskItem> _tasks = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final tasks = await Api.myTasks();
+      if (!mounted) return;
+      setState(() {
+        _tasks = tasks;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'مش قادر أجيب التاسكات. اسحب لتحت وجرب تاني.';
+        _loading = false;
+      });
+    }
+  }
+
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'صباح الخير';
+    if (h < 17) return 'نهارك سعيد';
+    return 'مساء الخير';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final name = state.profile?.fullName.split(' ').first ?? '';
+    final today = _tasks.where((t) => state.focus.contains(t.id)).toList();
+    final open = _tasks.where((t) => t.status == TaskStatus.todo).length;
+    final done = _tasks.where((t) => t.status == TaskStatus.done).length;
+    final issue = _tasks.where((t) => t.status == TaskStatus.issue).length;
+    final total = _tasks.length;
+    final percent = total == 0 ? 0 : ((done + issue) * 100 / total).round();
+
+    return RefreshIndicator(
+      color: AppColors.cyan,
+      backgroundColor: AppColors.surface,
+      onRefresh: () async {
+        await _load();
+        await state.loadProjects();
+      },
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 120),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_greeting(), style: AppText.bodyDim),
+                    const SizedBox(height: 2),
+                    Text(name.isEmpty ? 'أهلاً' : name, style: AppText.h1),
+                  ],
+                ),
+              ),
+              IconPill(
+                icon: Icons.refresh_rounded,
+                tooltip: 'تحديث',
+                onTap: _load,
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          _TodayCard(percent: percent, open: open, done: done, issue: issue),
+          const SizedBox(height: 22),
+          SectionTitle(
+            title: 'هشتغل عليه النهاردة',
+            trailing: Text(
+              '${today.length} تاسك',
+              style: AppText.caption,
+            ),
+          ),
+          if (_loading)
+            const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: LoadingView())
+          else if (_error != null)
+            ErrorView(message: _error!, onRetry: _load)
+          else if (today.isEmpty)
+            GlassCard(
+              child: Row(
+                children: [
+                  const Icon(Icons.wb_sunny_outlined, color: AppColors.amber, size: 22),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'اختار من تاسكاتك تحت اللي هتشتغل عليه النهاردة، وهيظهر هنا.',
+                      style: AppText.bodyDim,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ...today.map((t) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TaskCard(task: t, showProject: true),
+                )),
+          const SizedBox(height: 22),
+          SectionTitle(
+            title: 'كل تاسكاتي',
+            trailing: Text('$total تاسك', style: AppText.caption),
+          ),
+          if (!_loading && _error == null)
+            if (_tasks.isEmpty)
+              EmptyState(
+                icon: Icons.task_alt_rounded,
+                title: 'مفيش تاسكات مسندة لك',
+                subtitle: 'لما حد يسند لك تاسك هتلاقيها هنا.',
+              )
+            else
+              ..._tasks.map((t) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TaskCard(task: t, showProject: true),
+                  )),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayCard extends StatelessWidget {
+  final int percent;
+  final int open;
+  final int done;
+  final int issue;
+  const _TodayCard({required this.percent, required this.open, required this.done, required this.issue});
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      padding: const EdgeInsets.all(20),
+      radius: 30,
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0x337C5CFF), Color(0x142E8BFF), Color(0x0AFFFFFF)],
+      ),
+      child: Row(
+        children: [
+          ProgressRing(
+            value: percent / 100,
+            size: 92,
+            stroke: 9,
+            center: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('$percent%', style: AppText.h3),
+                Text('إنجاز', style: AppText.caption.copyWith(fontSize: 10)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('ملخص شغلك', style: AppText.h3),
+                const SizedBox(height: 4),
+                Text('محسوب من حالات التاسكات المسندة لك', style: AppText.caption),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    _MiniStat(label: 'لسه', value: open, color: AppColors.amber),
+                    const SizedBox(width: 8),
+                    _MiniStat(label: 'خلص', value: done, color: AppColors.mint),
+                    const SizedBox(width: 8),
+                    _MiniStat(label: 'مشكلة', value: issue, color: AppColors.rose),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  final String label;
+  final int value;
+  final Color color;
+  const _MiniStat({required this.label, required this.value, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withValues(alpha: 0.28)),
+        ),
+        child: Column(
+          children: [
+            Text('$value',
+                style: TextStyle(
+                    fontFamily: 'Cairo', fontSize: 17, fontWeight: FontWeight.w800, color: color)),
+            Text(label, style: AppText.caption.copyWith(fontSize: 10.5)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class TaskCard extends StatelessWidget {
+  final TaskItem task;
+  final bool showProject;
+  const TaskCard({super.key, required this.task, this.showProject = false});
+
+  Color get _statusColor => switch (task.status) {
+        TaskStatus.todo => AppColors.amber,
+        TaskStatus.done => AppColors.mint,
+        TaskStatus.issue => AppColors.rose,
+      };
+
+  IconData get _statusIcon => switch (task.status) {
+        TaskStatus.todo => Icons.schedule_rounded,
+        TaskStatus.done => Icons.check_circle_rounded,
+        TaskStatus.issue => Icons.report_problem_rounded,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final inFocus = state.focus.contains(task.id);
+    final dateFmt = DateFormat('d MMM', 'ar');
+    return GlassCard(
+      padding: const EdgeInsets.all(16),
+      radius: 24,
+      onTap: () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => TaskDetailScreen(taskId: task.id)),
+        );
+        if (context.mounted) {
+          // تحديث الحالة بعد الرجوع
+          // ignore: invalid_use_of_protected_member
+          context.read<AppState>().notifyListeners();
+        }
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: _statusColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(_statusIcon, size: 19, color: _statusColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      task.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.h3.copyWith(fontSize: 15),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      [
+                        if (showProject && task.projectName != null) task.projectName!,
+                        if (task.listTitle != null) task.listTitle!,
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption,
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: inFocus ? 'شيل من النهاردة' : 'هشتغل عليه النهاردة',
+                onPressed: () => state.toggleFocus(task.id),
+                icon: Icon(
+                  inFocus ? Icons.bolt_rounded : Icons.bolt_outlined,
+                  color: inFocus ? AppColors.cyan : AppColors.textFaint,
+                  size: 21,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              StatusChip(label: task.status.shortLabel, color: _statusColor, compact: true),
+              const SizedBox(width: 8),
+              if (task.dueDate != null)
+                StatusChip(
+                  label: dateFmt.format(task.dueDate!),
+                  color: AppColors.blue,
+                  icon: Icons.event_rounded,
+                  compact: true,
+                ),
+              const Spacer(),
+              if (task.assigneeName != null && task.assigneeName!.isNotEmpty)
+                Row(
+                  children: [
+                    UserAvatar(name: task.assigneeName!, size: 24),
+                    const SizedBox(width: 6),
+                    Text(task.assigneeName!.split(' ').first, style: AppText.caption),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class VoiceFab extends StatelessWidget {
+  const VoiceFab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return FloatingActionButton.extended(
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const VoiceTaskScreen()),
+      ),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      label: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        decoration: BoxDecoration(
+          gradient: AppGradients.primary,
+          borderRadius: BorderRadius.circular(100),
+          boxShadow: [
+            BoxShadow(color: AppColors.violet.withValues(alpha: 0.5), blurRadius: 26, offset: const Offset(0, 10)),
+          ],
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.mic_rounded, color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Text('تاسك بالصوت', style: AppText.button),
+          ],
+        ),
+      ),
+    );
+  }
+}

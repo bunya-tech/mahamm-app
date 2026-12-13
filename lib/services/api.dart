@@ -1,0 +1,360 @@
+import 'dart:typed_data';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/app_config.dart';
+import '../models/models.dart';
+
+class ApiException implements Exception {
+  final String message;
+  ApiException(this.message);
+  @override
+  String toString() => message;
+}
+
+class Api {
+  static SupabaseClient get client => Supabase.instance.client;
+
+  static String get userId => client.auth.currentUser?.id ?? '';
+
+  // ---------- auth ----------
+  static Future<AuthResponse> signIn(String email, String password) =>
+      client.auth.signInWithPassword(email: email.trim(), password: password);
+
+  static Future<void> signOut() => client.auth.signOut();
+
+  static Future<Profile> myProfile() async {
+    final row = await client.from('profiles').select().eq('id', userId).single();
+    return Profile.fromJson(row);
+  }
+
+  // ---------- profiles / users ----------
+  static Future<List<Profile>> users() async {
+    final rows = await client.from('profiles').select().order('created_at');
+    return rows.map((e) => Profile.fromJson(e)).toList();
+  }
+
+  /// إنشاء مستخدم جديد من داخل التطبيق عن طريق الأدمن.
+  /// بنستخدم عميل منفصل عشان جلسة الأدمن ما تتأثرش.
+  static Future<Profile> createUser({
+    required String email,
+    required String password,
+    required String fullName,
+    required AppRole role,
+  }) async {
+    final temp = SupabaseClient(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey,
+        authOptions: const AuthClientOptions(autoRefreshToken: false));
+    final res = await temp.auth.signUp(
+      email: email.trim(),
+      password: password,
+      data: {'full_name': fullName.trim()},
+    );
+    final newId = res.user?.id;
+    if (newId == null) {
+      throw ApiException('مقدرناش ننشئ الحساب. اتأكد من الإيميل والباسورد.');
+    }
+    // تحديث الاسم والدور من جلسة الأدمن
+    final updated = await client
+        .from('profiles')
+        .update({'full_name': fullName.trim(), 'role': role.code})
+        .eq('id', newId)
+        .select()
+        .single();
+    await temp.auth.signOut();
+    return Profile.fromJson(updated);
+  }
+
+  static Future<void> updateUser(String id, {AppRole? role, bool? isActive, String? fullName}) async {
+    final patch = <String, dynamic>{};
+    if (role != null) patch['role'] = role.code;
+    if (isActive != null) patch['is_active'] = isActive;
+    if (fullName != null) patch['full_name'] = fullName;
+    if (patch.isEmpty) return;
+    await client.from('profiles').update(patch).eq('id', id);
+  }
+
+  // ---------- projects ----------
+  static Future<List<Project>> projects() async {
+    final rows = await client.from('projects').select().order('created_at', ascending: false);
+    final progress = await client.from('project_progress').select();
+    final byId = {for (final p in progress) p['project_id'] as String: p};
+    return rows.map((row) {
+      final p = Map<String, dynamic>.from(row);
+      final prog = byId[p['id']];
+      if (prog != null) {
+        p['total_tasks'] = prog['total_tasks'];
+        p['done_tasks'] = prog['done_tasks'];
+        p['percent'] = prog['percent'];
+      }
+      return Project.fromJson(p);
+    }).toList();
+  }
+
+  static Future<Project> createProject(String name, String description, {String color = '#7C5CFF'}) async {
+    final row = await client
+        .from('projects')
+        .insert({'name': name, 'description': description, 'color': color, 'created_by': userId, 'owner_id': userId})
+        .select()
+        .single();
+    await client.from('project_members').insert({'project_id': row['id'], 'user_id': userId, 'role': 'manager'});
+    return Project.fromJson(row);
+  }
+
+  static Future<void> addProjectMember(String projectId, String userId, AppRole role) async {
+    await client.from('project_members').upsert(
+        {'project_id': projectId, 'user_id': userId, 'role': role.code},
+        onConflict: 'project_id,user_id');
+  }
+
+  static Future<List<Profile>> projectMembers(String projectId) async {
+    final rows = await client.from('project_members').select('user_id, profiles(*)').eq('project_id', projectId);
+    return rows
+        .map((e) => e['profiles'])
+        .whereType<Map<String, dynamic>>()
+        .map(Profile.fromJson)
+        .toList();
+  }
+
+  // ---------- lists ----------
+  static Future<List<TaskListModel>> lists(String projectId) async {
+    final rows = await client
+        .from('task_lists')
+        .select()
+        .eq('project_id', projectId)
+        .order('position')
+        .order('created_at');
+    final progress = await client.from('list_progress').select().eq('project_id', projectId);
+    final byId = {for (final p in progress) p['list_id'] as String: p};
+    return rows.map((row) {
+      final m = Map<String, dynamic>.from(row);
+      final prog = byId[m['id']];
+      if (prog != null) {
+        m['total_tasks'] = prog['total_tasks'];
+        m['done_tasks'] = prog['done_tasks'];
+        m['percent'] = prog['percent'];
+      }
+      return TaskListModel.fromJson(m);
+    }).toList();
+  }
+
+  static Future<TaskListModel> createList(String projectId, String title, {String description = '', bool isPrivate = false}) async {
+    final row = await client
+        .from('task_lists')
+        .insert({
+          'project_id': projectId,
+          'title': title,
+          'description': description,
+          'is_private': isPrivate,
+          'created_by': userId,
+        })
+        .select()
+        .single();
+    return TaskListModel.fromJson(row);
+  }
+
+  // ---------- tasks ----------
+  static const _taskSelect =
+      '*, assignee:profiles!tasks_assignee_id(id, full_name), task_lists(title), projects(name)';
+
+  static Future<List<TaskItem>> tasksForList(String listId) async {
+    final rows = await client.from('tasks').select(_taskSelect).eq('list_id', listId).order('position').order('created_at');
+    return rows.map((e) => TaskItem.fromJson(e)).toList();
+  }
+
+  static Future<List<TaskItem>> myTasks() async {
+    final rows = await client.from('tasks').select(_taskSelect).eq('assignee_id', userId).order('created_at', ascending: false);
+    return rows.map((e) => TaskItem.fromJson(e)).toList();
+  }
+
+  static Future<TaskItem> task(String id) async {
+    final row = await client.from('tasks').select(_taskSelect).eq('id', id).single();
+    return TaskItem.fromJson(row);
+  }
+
+  static Future<TaskItem> createTask({
+    required String listId,
+    required String projectId,
+    required String title,
+    String description = '',
+    TaskStatus status = TaskStatus.todo,
+    String? assigneeId,
+    DateTime? dueDate,
+    bool isPrivate = false,
+  }) async {
+    final row = await client
+        .from('tasks')
+        .insert({
+          'list_id': listId,
+          'project_id': projectId,
+          'title': title,
+          'description': description,
+          'status': status.code,
+          'assignee_id': assigneeId,
+          'due_date': dueDate?.toIso8601String().split('T').first,
+          'is_private': isPrivate,
+          'created_by': userId,
+        })
+        .select(_taskSelect)
+        .single();
+    return TaskItem.fromJson(row);
+  }
+
+  static Future<void> updateTask(String id, Map<String, dynamic> patch) async {
+    if (patch.containsKey('status')) {
+      final s = patch['status'] as String;
+      patch['completed_at'] = s == 'todo' ? null : DateTime.now().toIso8601String();
+    }
+    await client.from('tasks').update(patch).eq('id', id);
+  }
+
+  static Future<void> setStatus(String taskId, TaskStatus status) =>
+      updateTask(taskId, {'status': status.code});
+
+  static Future<List<TaskNote>> notes(String taskId) async {
+    final rows = await client
+        .from('task_notes')
+        .select('*, author:profiles!task_notes_author_id(full_name)')
+        .eq('task_id', taskId)
+        .order('created_at', ascending: false);
+    return rows.map((e) => TaskNote.fromJson(e)).toList();
+  }
+
+  static Future<void> addTextNote(String taskId, String body) async {
+    await client.from('task_notes').insert({
+      'task_id': taskId,
+      'author_id': userId,
+      'kind': 'text',
+      'body': body,
+    });
+  }
+
+  static Future<void> addMediaNote({
+    required String taskId,
+    required NoteKind kind,
+    required Uint8List bytes,
+    required String extension,
+    String body = '',
+    int? durationSeconds,
+  }) async {
+    final path = '$taskId/${DateTime.now().millisecondsSinceEpoch}.$extension';
+    await client.storage.from(AppConfig.mediaBucket).uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(upsert: true),
+        );
+    await client.from('task_notes').insert({
+      'task_id': taskId,
+      'author_id': userId,
+      'kind': kind.code,
+      'body': body,
+      'media_path': path,
+      'duration_seconds': durationSeconds,
+    });
+  }
+
+  static Future<String> signedMediaUrl(String path) =>
+      client.storage.from(AppConfig.mediaBucket).createSignedUrl(path, 3600);
+
+  static Future<List<StatusLogEntry>> statusLog(String taskId) async {
+    final rows = await client
+        .from('task_status_log')
+        .select('*, changer:profiles!task_status_log_changed_by(full_name)')
+        .eq('task_id', taskId)
+        .order('created_at', ascending: false);
+    return rows.map((e) => StatusLogEntry.fromJson(e)).toList();
+  }
+
+  // ---------- visibility ----------
+  static Future<Map<String, bool>> taskVisibility(String taskId) async {
+    final rows = await client.from('task_visibility').select('user_id, can_view').eq('task_id', taskId);
+    return {for (final r in rows) r['user_id'] as String: r['can_view'] as bool};
+  }
+
+  static Future<void> setTaskVisibility(String taskId, Map<String, bool> map) async {
+    await client.from('task_visibility').delete().eq('task_id', taskId);
+    if (map.isEmpty) return;
+    await client.from('task_visibility').insert([
+      for (final e in map.entries) {'task_id': taskId, 'user_id': e.key, 'can_view': e.value}
+    ]);
+  }
+
+  static Future<Map<String, bool>> listVisibility(String listId) async {
+    final rows = await client.from('list_visibility').select('user_id, can_view').eq('list_id', listId);
+    return {for (final r in rows) r['user_id'] as String: r['can_view'] as bool};
+  }
+
+  static Future<void> setListVisibility(String listId, Map<String, bool> map) async {
+    await client.from('list_visibility').delete().eq('list_id', listId);
+    if (map.isEmpty) return;
+    await client.from('list_visibility').insert([
+      for (final e in map.entries) {'list_id': listId, 'user_id': e.key, 'can_view': e.value}
+    ]);
+  }
+
+  // ---------- focus (هشتغل عليه النهاردة) ----------
+  static Future<Set<String>> todayFocus() async {
+    final today = DateTime.now().toIso8601String().split('T').first;
+    final rows = await client.from('task_focus').select('task_id').eq('user_id', userId).eq('focus_date', today);
+    return rows.map((e) => e['task_id'] as String).toSet();
+  }
+
+  static Future<void> toggleFocus(String taskId, bool on) async {
+    final today = DateTime.now().toIso8601String().split('T').first;
+    if (on) {
+      await client.from('task_focus').upsert(
+          {'task_id': taskId, 'user_id': userId, 'focus_date': today},
+          onConflict: 'task_id,user_id,focus_date');
+    } else {
+      await client.from('task_focus').delete().eq('task_id', taskId).eq('user_id', userId).eq('focus_date', today);
+    }
+  }
+
+  // ---------- notifications ----------
+  static Future<List<AppNotification>> notifications() async {
+    final rows = await client
+        .from('notifications')
+        .select()
+        .eq('user_id', userId)
+        .order('created_at', ascending: false)
+        .limit(60);
+    return rows.map((e) => AppNotification.fromJson(e)).toList();
+  }
+
+  static Future<int> unreadCount() async {
+    final rows = await client
+        .from('notifications')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('is_read', false);
+    return rows.length;
+  }
+
+  static Future<void> markAllRead() async {
+    await client.from('notifications').update({'is_read': true}).eq('user_id', userId).eq('is_read', false);
+  }
+
+  static Future<void> markRead(String id) async {
+    await client.from('notifications').update({'is_read': true}).eq('id', id);
+  }
+
+  static RealtimeChannel subscribeNotifications(void Function(AppNotification) onNew) {
+    return client
+        .channel('notif-$userId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'notifications',
+          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'user_id', value: userId),
+          callback: (payload) {
+            try {
+              onNew(AppNotification.fromJson(payload.newRecord));
+            } catch (_) {}
+          },
+        )
+        .subscribe();
+  }
+}
+
+extension ApiMembers on Api {
+  static Future<void> removeProjectMember(String projectId, String userId) async {
+    await Api.client.from('project_members').delete().eq('project_id', projectId).eq('user_id', userId);
+  }
+}
