@@ -1,0 +1,59 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build apk --release --target-platform android-arm64
+      - run: cp build/app/outputs/flutter-apk/app-release.apk mahamm-arm64.apk
+      - run: flutter build apk --release
+      - run: cp build/app/outputs/flutter-apk/app-release.apk mahamm-universal.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mahamm-apk
+          path: |
+            mahamm-arm64.apk
+            mahamm-universal.apk
+      - name: publish apks to builds branch
+        run: |
+          git config user.name "bunya-tech"
+          git config user.email "dev@bunya.tech"
+          git checkout --orphan builds
+          git rm -rf --cached . >/dev/null
+          rm -rf lib android web test assets .github supabase || true
+          git add mahamm-arm64.apk mahamm-universal.apk
+          git commit -m "APK build ${GITHUB_SHA::7}"
+          git push -f origin builds
+
+  web:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /mahamm-app/
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: build/web
