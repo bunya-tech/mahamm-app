@@ -78,6 +78,27 @@ class _LoginScreenState extends State<LoginScreen> {
                           const Text('تسجيل الدخول', style: AppText.h2),
                           const SizedBox(height: 4),
                           const Text('ادخل ببيانات الحساب اللي عمله لك الأدمن', style: AppText.caption),
+                          if (context.watch<AppState>().sessionExpired) ...[
+                            const SizedBox(height: 14),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                              decoration: BoxDecoration(
+                                color: AppColors.amber.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.amber.withValues(alpha: 0.4)),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.lock_clock_rounded, size: 18, color: AppColors.amber),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text('الجلسة انتهت، سجل دخول تاني.',
+                                        style: AppText.bodyDim.copyWith(color: AppColors.amber)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 20),
                           TextFormField(
                             controller: _email,

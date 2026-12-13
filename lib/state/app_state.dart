@@ -18,6 +18,10 @@ class AppState extends ChangeNotifier {
 
   /// true لما تكون البيانات جاية من الكاش (أول ما التطبيق يفتح)
   bool hydrated = false;
+  /// الجلسة انتهت أو الـrefresh token اتلغى — بنعرض رسالة واضحة في شاشة الدخول
+  bool sessionExpired = false;
+  bool _manualLogout = false;
+  StreamSubscription<AuthState>? _authSub;
   bool loading = true;
   bool refreshing = false;
   String? error;
@@ -32,7 +36,22 @@ class AppState extends ChangeNotifier {
   /// أول فتحة في العمر: مفيش كاش خالص
   bool get firstRun => !hydrated && myTasks.isEmpty && projects.isEmpty;
 
+  void _watchAuth() {
+    _authSub?.cancel();
+    _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      if (data.event == AuthChangeEvent.signedOut && !_manualLogout && profile != null) {
+        profile = null;
+        sessionExpired = true;
+        hydrated = false;
+        myTasks = [];
+        projects = [];
+        notifyListeners();
+      }
+    });
+  }
+
   Future<void> boot() async {
+    _watchAuth();
     loading = true;
     error = null;
     notifyListeners();
@@ -146,7 +165,20 @@ class AppState extends ChangeNotifier {
       error = null;
     } catch (e) {
       lastError = '$e';
-      if (myTasks.isEmpty && projects.isEmpty) error = 'مش قادر أجيب البيانات. اسحب لتحت وجرب تاني.';
+      final msg = '$e'.toLowerCase();
+      if (e is AuthException || msg.contains('jwt') || msg.contains('401')) {
+        // الـrefresh token انتهى أو اتلغى — رجوع لشاشة الدخول برسالة واضحة
+        profile = null;
+        sessionExpired = true;
+        hydrated = false;
+        myTasks = [];
+        projects = [];
+        try {
+          await Api.signOut();
+        } catch (_) {}
+      } else if (myTasks.isEmpty && projects.isEmpty) {
+        error = 'مش قادر أجيب البيانات. اسحب لتحت وجرب تاني.';
+      }
     } finally {
       refreshing = false;
       loading = false;
@@ -229,6 +261,8 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    _manualLogout = true;
+    sessionExpired = false;
     _channel?.unsubscribe();
     final scope = Api.userId;
     await Push.clearToken();

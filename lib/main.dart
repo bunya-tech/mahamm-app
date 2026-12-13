@@ -18,6 +18,12 @@ Future<void> main() async {
   await Supabase.initialize(
     url: AppConfig.supabaseUrl,
     anonKey: AppConfig.supabaseAnonKey,
+    // الجلسة تتحفظ على الجهاز وتتجدد لوحدها: التطبيق يفتح على الرئيسية
+    // طول ما الـrefresh token ساري، والخروج اليدوي بس هو اللي بيمسحها.
+    authOptions: const FlutterAuthClientOptions(
+      autoRefreshToken: true,
+      pkceAsyncStorage: null,
+    ),
   );
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const MahammApp());
