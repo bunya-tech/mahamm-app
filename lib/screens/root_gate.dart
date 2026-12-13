@@ -1,45 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/app_state.dart';
-import '../theme/app_theme.dart';
-import '../widgets/brand.dart';
-import '../widgets/common.dart';
 import 'home_shell.dart';
 import 'login_screen.dart';
+import 'splash_screen.dart';
 
-class RootGate extends StatelessWidget {
+class RootGate extends StatefulWidget {
   const RootGate({super.key});
+
+  @override
+  State<RootGate> createState() => _RootGateState();
+}
+
+class _RootGateState extends State<RootGate> {
+  bool _splashDone = false;
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    if (state.loading) {
-      return const Scaffold(
-        body: GradientBackground(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                BrandMark(size: 120),
-                SizedBox(height: 22),
-                Text('مهامّ', style: AppText.h1),
-                SizedBox(height: 8),
-                Text('إدارة المشاريع والتاسكات', style: AppText.bodyDim),
-                SizedBox(height: 26),
-                SizedBox(
-                  width: 26,
-                  height: 26,
-                  child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.cyan),
-                ),
-              ],
+    final ready = !state.loading && _splashDone;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 340),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: ready
+          ? (state.profile == null
+              ? const LoginScreen(key: ValueKey('login'))
+              : const HomeShell(key: ValueKey('home')))
+          : AnimatedSplash(
+              key: const ValueKey('splash'),
+              onDone: () {
+                if (mounted) setState(() => _splashDone = true);
+              },
             ),
-          ),
-        ),
-      );
-    }
-    if (state.profile == null) {
-      return const LoginScreen();
-    }
-    return const HomeShell();
+    );
   }
 }

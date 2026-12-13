@@ -28,6 +28,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_native_splash: ^2.4.1
   flutter_lints: ^4.0.0
 
 flutter:
@@ -43,3 +44,14 @@ flutter:
         - asset: assets/fonts/Tajawal-Regular.ttf
         - asset: assets/fonts/Tajawal-Bold.ttf
           weight: 700
+
+flutter_native_splash:
+  color: "#0B1020"
+  image: assets/brand/splash_logo.png
+  android_12:
+    color: "#0B1020"
+    image: assets/brand/splash_logo.png
+    icon_background_color: "#0B1020"
+  web: true
+  android: true
+  ios: false
