@@ -6,6 +6,8 @@ import '../services/cache.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/delete.dart';
+import '../widgets/skeleton.dart';
 import 'list_detail_screen.dart';
 
 class ProjectDetailScreen extends StatefulWidget {
@@ -133,7 +135,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         onAction: _newList,
                       ),
                       if (_loading)
-                        const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: LoadingView())
+                        const ProjectCardSkeleton()
                       else if (_error != null)
                         ErrorView(message: _error!, onRetry: _load)
                       else if (_lists.isEmpty)
@@ -146,15 +148,30 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               : null,
                         )
                       else
-                        ..._lists.map((l) => Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _ListCard(
-                                list: l,
-                                onTap: () async {
-                                  await Navigator.of(context).push(MaterialPageRoute(
-                                      builder: (_) => ListDetailScreen(list: l, project: widget.project)));
-                                  if (mounted) _load();
-                                },
+                        ..._lists.map((l) => SwipeToDelete(
+                              itemKey: l.id,
+                              label: l.title,
+                              message: 'الليست وكل التاسكات اللي جواها هتتشال من المشروع. تقدر ترجعهم من «تراجع» لمدة ٥ ثواني.',
+                              enabled: state.canManage,
+                              onDelete: () async {
+                                await Api.deleteList(l.id);
+                                if (mounted) setState(() => _lists.removeWhere((x) => x.id == l.id));
+                                context.read<AppState>().loadMyTasks(fresh: true);
+                              },
+                              onUndo: () async {
+                                await Api.restoreList(l.id);
+                                await _load(fresh: true);
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _ListCard(
+                                  list: l,
+                                  onTap: () async {
+                                    await Navigator.of(context).push(MaterialPageRoute(
+                                        builder: (_) => ListDetailScreen(list: l, project: widget.project)));
+                                    if (mounted) _load();
+                                  },
+                                ),
                               ),
                             )),
                     ],

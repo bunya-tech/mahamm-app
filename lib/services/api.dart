@@ -112,6 +112,24 @@ class Api {
     await client.from('profiles').update(patch).eq('id', id);
   }
 
+  /// عدد التاسكات المسندة لمستخدم (بيتعرض قبل تأكيد حذفه).
+  static Future<int> assignedTaskCount(String id) async {
+    final res = await client.from('tasks').select('id').eq('assignee_id', id).isFilter('deleted_at', null).count();
+    return res.count;
+  }
+
+  /// حذف مستخدم نهائيًا — عبر Edge Function بمفتاح service role.
+  static Future<Map<String, dynamic>> deleteUser(String id) async {
+    final res = await client.functions.invoke('admin-delete-user', body: {'user_id': id});
+    if (res.status != 200) {
+      final data = res.data;
+      final msg = data is Map ? (data['message'] ?? data['error'] ?? 'تعذر حذف المستخدم.') : 'تعذر حذف المستخدم.';
+      throw ApiException(msg.toString());
+    }
+    Cache.removeWhere((k) => k.startsWith('users') || k.startsWith('tasks:') || k == 'projects');
+    return (res.data is Map) ? Map<String, dynamic>.from(res.data as Map) : <String, dynamic>{};
+  }
+
   // ---------- projects ----------
   static Future<List<Project>> projects({bool fresh = false}) async {
     final res = await _cachedList('projects', () async {

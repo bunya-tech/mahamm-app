@@ -28,6 +28,67 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
   }
 
+  /// حذف نهائي: تأكيد واضح بيوضح الاسم والدور وعدد التاسكات المسندة.
+  Future<void> _deleteUser(Profile u, AppState state) async {
+    int assigned = 0;
+    try {
+      assigned = await Api.assignedTaskCount(u.id);
+    } catch (_) {}
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('حذف ${u.fullName}؟', style: AppText.h3),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(u.email, style: AppText.caption),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, children: [
+              StatusChip(label: u.role.label, color: AppColors.violet, compact: true),
+              StatusChip(label: '$assigned تاسك مسندة له', color: AppColors.blue, compact: true),
+            ]),
+            const SizedBox(height: 12),
+            Text(
+              'الحساب هيتحذف نهائيًا ومش هيرجع. التاسكات المسندة له هتبقى «غير معيّن»، وملاحظاته هتظهر باسم «مستخدم محذوف»، والإجراء بيتسجل في سجل الإدارة.',
+              style: AppText.bodyDim,
+            ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('إلغاء', style: AppText.label)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('احذف نهائيًا',
+                style: AppText.label.copyWith(color: AppColors.rose, fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await Api.deleteUser(u.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('اتحذف ${u.fullName}', style: AppText.body),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        backgroundColor: const Color(0xFF1B2450),
+      ));
+      await _reload();
+      if (mounted) await context.read<AppState>().loadMyTasks(fresh: true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.toString(), style: AppText.body),
+        backgroundColor: AppColors.rose.withValues(alpha: 0.9),
+        behavior: SnackBarBehavior.floating,
+      ));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -110,6 +171,10 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                             icon: const Icon(Icons.more_vert_rounded, color: AppColors.textFaint, size: 20),
                             color: AppColors.surface,
                             onSelected: (v) async {
+                              if (v == 'delete') {
+                                await _deleteUser(u, state);
+                                return;
+                              }
                               if (v == 'active') {
                                 await Api.updateUser(u.id, isActive: !u.isActive);
                               } else {
@@ -126,6 +191,12 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                     value: r.code,
                                     child: Text('تغيير الدور: ${r.label}', style: AppText.body),
                                   )),
+                              if (u.id != state.profile?.id)
+                                const PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('حذف المستخدم', style: TextStyle(
+                                      fontFamily: 'Cairo', fontSize: 14, color: AppColors.rose, fontWeight: FontWeight.w700)),
+                                ),
                             ],
                           ),
                         ],
