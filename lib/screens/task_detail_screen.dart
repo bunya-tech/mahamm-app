@@ -320,7 +320,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 }).toList(),
               ),
               const SizedBox(height: 22),
-              SectionTitle(title: 'ملاحظات', trailing: Text('${_notes.length}', style: AppText.caption)),
+              SectionTitle(title: 'ملاحظات', trailing: CountPill(count: _notes.length, label: 'ملاحظة')),
               GlassCard(
                 radius: 22,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

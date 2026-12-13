@@ -166,7 +166,7 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 40),
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                   children: [
                     Center(
                       child: GestureDetector(
@@ -294,14 +294,16 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
                       const SizedBox(height: 12),
                       Text(_error!, style: AppText.caption.copyWith(color: AppColors.rose)),
                     ],
-                    const SizedBox(height: 22),
-                    PillButton(
-                      label: 'حفظ التاسك',
-                      icon: Icons.check_rounded,
-                      loading: _saving,
-                      onTap: _saving ? null : _save,
-                    ),
                   ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+                child: PillButton(
+                  label: 'حفظ التاسك',
+                  icon: Icons.check_rounded,
+                  loading: _saving,
+                  onTap: _saving ? null : _save,
                 ),
               ),
             ],

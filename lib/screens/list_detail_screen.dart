@@ -155,7 +155,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      SectionTitle(title: 'التاسكات', trailing: Text('${_tasks.length}', style: AppText.caption)),
+                      SectionTitle(title: 'التاسكات', trailing: CountPill(count: _tasks.length, label: 'مهمة')),
                       if (_loading)
                         const TaskCardSkeleton()
                       else if (_error != null)

@@ -362,6 +362,26 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
+/// عدّاد صغير جوه بِل صغير بدل رقم عريان في طرف السطر.
+class CountPill extends StatelessWidget {
+  final int count;
+  final String label;
+  const CountPill({super.key, required this.count, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: AppColors.stroke),
+      ),
+      child: Text('$count $label', style: AppText.caption.copyWith(fontSize: 11.5)),
+    );
+  }
+}
+
 class StatusChip extends StatelessWidget {
   final String label;
   final Color color;
