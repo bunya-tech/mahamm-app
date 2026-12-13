@@ -1,16 +1,31 @@
-# mahamm
+# مهامّ (Mahamm)
 
-A new Flutter project.
+تطبيق فلاتر لإدارة المشاريع والتاسكات — عربي بالكامل، RTL، تصميم كحلي داكن بلمسة جلاس/نيون.
 
-## Getting Started
+## المميزات
+- تسجيل دخول بحسابات ينشئها الأدمن من داخل التطبيق (بدون تسجيل ذاتي).
+- مشاريع → ليستات (قوائم مهام) → تاسكات بتفاصيل وحالة وإسناد وتاريخ.
+- حالات التاسك: لسه / خلص / خلص بس فيه مشكلة.
+- تحديد مين يشوف الليست أو التاسك (على مستوى الليست والتاسك).
+- البروجرس محسوب تلقائيًا من عدد التاسكات على مستوى الليست والمشروع (views في الداتابيز).
+- الرئيسية: كل التاسكات المسندة للمستخدم + اختيار «هشتغل عليه النهاردة».
+- ملاحظات على التاسك: نص / صورة / صوت.
+- إضافة تاسك بالصوت: تفريغ عربي على الجهاز عبر `speech_to_text` (بدون خدمات مدفوعة)، مع مسار كتابة يدوي لو التفريغ مش متاح.
+- إشعارات داخل التطبيق (جدول notifications + Realtime + trigger عند الإسناد وتغيير الحالة).
+- إدارة مستخدمين للأدمن: إنشاء حساب، تغيير الدور (أدمن/مدير مشروع/عضو/مشاهد)، إيقاف الحساب.
 
-This project is a starting point for a Flutter application.
+## الباك اند
+- Supabase project: `mahamm` (org: Bunya)
+- المخطط الكامل + سياسات RLS + التريجرز في `supabase/schema.sql`
+- Storage bucket: `task-media` (خاص، قراءة للمسجلين)
 
-A few resources to get you started if this is your first Flutter project:
+## البناء
+```bash
+flutter pub get
+flutter build apk --release            # universal
+flutter build apk --release --target-platform android-arm64
+```
+أو من GitHub Actions (`.github/workflows/build.yml`) — بيطلع APK arm64 + universal ويرفعهم على فرع `builds`، وكمان ينشر نسخة الويب على GitHub Pages.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## الحساب التجريبي
+حساب الأدمن والباسورد في خزنة Instinct (مش في الريبو).
