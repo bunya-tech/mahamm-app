@@ -332,11 +332,29 @@ class _ListCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(100),
-                  child: LinearProgressIndicator(
-                    value: list.percent / 100,
-                    minHeight: 5,
-                    backgroundColor: Colors.white.withValues(alpha: 0.08),
-                    valueColor: const AlwaysStoppedAnimation(AppColors.cyan),
+                  child: Container(
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerRight,
+                      widthFactor: (list.percent.clamp(0, 100)) / 100,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: AppGradients.cool,
+                          borderRadius: BorderRadius.circular(100),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.cyan.withValues(alpha: 0.45),
+                              blurRadius: 12,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),

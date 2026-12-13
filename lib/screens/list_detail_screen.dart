@@ -55,7 +55,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     }
   }
 
-  int get _done => _tasks.where((t) => t.status != TaskStatus.todo).length;
+  int get _done => _tasks.where((t) => t.status == TaskStatus.done).length;
   int get _percent => _tasks.isEmpty ? 0 : ((_done * 100) / _tasks.length).round();
 
   @override
