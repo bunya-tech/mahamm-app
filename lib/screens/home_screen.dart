@@ -66,7 +66,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final total = _tasks.length;
     final percent = total == 0 ? 0 : ((done + issue) * 100 / total).round();
 
-    return RefreshIndicator(
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: state.canEdit ? const VoiceFab() : null,
+      body: RefreshIndicator(
       color: AppColors.cyan,
       backgroundColor: AppColors.surface,
       onRefresh: () async {
@@ -147,6 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: TaskCard(task: t, showProject: true),
                   )),
         ],
+      ),
       ),
     );
   }
