@@ -27,20 +27,27 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool fresh = false}) async {
+    if (!fresh) {
+      setState(() {
+        _loading = _lists.isEmpty;
+        _error = null;
+      });
+    }
     try {
-      final lists = await Api.lists(widget.project.id);
-      final members = await Api.projectMembers(widget.project.id);
+      final res = await Future.wait([
+        Api.lists(widget.project.id, fresh: fresh),
+        Api.projectMembers(widget.project.id),
+      ]);
+      final lists = res[0] as List<TaskListModel>;
+      final members = res[1] as List<Profile>;
       if (!mounted) return;
       setState(() {
         _lists = lists;
         _members = members;
         _loading = false;
       });
+      if (!fresh) _load(fresh: true);
     } catch (e) {
       if (!mounted) return;
       setState(() {

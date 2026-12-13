@@ -52,22 +52,27 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool fresh = false}) async {
+    if (!fresh) {
+      setState(() {
+        _loading = _task == null;
+        _error = null;
+      });
+    }
     try {
-      final task = await Api.task(widget.taskId);
-      final notes = await Api.notes(widget.taskId);
-      final log = await Api.statusLog(widget.taskId);
+      final res = await Future.wait([
+        Api.task(widget.taskId, fresh: fresh),
+        Api.notes(widget.taskId, fresh: fresh),
+        Api.statusLog(widget.taskId, fresh: fresh),
+      ]);
       if (!mounted) return;
       setState(() {
-        _task = task;
-        _notes = notes;
-        _log = log;
+        _task = res[0] as TaskItem;
+        _notes = res[1] as List<TaskNote>;
+        _log = res[2] as List<StatusLogEntry>;
         _loading = false;
       });
+      if (!fresh) _load(fresh: true);
     } catch (e) {
       if (!mounted) return;
       setState(() {

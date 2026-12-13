@@ -6,6 +6,7 @@ import '../services/api.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/delete.dart';
 import '../widgets/skeleton.dart';
 import 'task_detail_screen.dart';
 import 'voice_task_screen.dart';
@@ -124,13 +125,29 @@ class _HomeScreenState extends State<HomeScreen> {
                 subtitle: 'لما حد يسند لك تاسك هتلاقيها هنا.',
               )
             else
-              ...tasks.asMap().entries.map((e) => StaggerIn(
+              ...tasks.asMap().entries.map((e) {
+                final t = e.value;
+                return SwipeToDelete(
+                  itemKey: t.id,
+                  label: t.title,
+                  message: 'التاسك هتتشال من شغلك ومن الليست، وملاحظاتها كمان. تقدر ترجعها من «تراجع» لمدة ٥ ثواني.',
+                  onDelete: () async {
+                    await Api.deleteTask(t.id);
+                    await state.loadMyTasks(fresh: true);
+                  },
+                  onUndo: () async {
+                    await Api.restoreTask(t.id);
+                    await state.loadMyTasks(fresh: true);
+                  },
+                  child: StaggerIn(
                     index: e.key,
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: TaskCard(task: e.value, showProject: true),
+                      child: TaskCard(task: t, showProject: true),
                     ),
-                  )),
+                  ),
+                );
+              }),
         ],
       ),
       ),

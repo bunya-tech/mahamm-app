@@ -39,6 +39,15 @@ class Cache {
     _prefs?.remove(_k(key));
   }
 
+  static void removeWhere(bool Function(String key) test) {
+    final p = _prefs;
+    if (p == null) return;
+    final prefix = 'mcache:$_scope:';
+    for (final k in p.getKeys().where((k) => k.startsWith(prefix) && test(k.substring(prefix.length))).toList()) {
+      p.remove(k);
+    }
+  }
+
   static Future<void> clearScope(String scope) async {
     final p = _prefs;
     if (p == null) return;

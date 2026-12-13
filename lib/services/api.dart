@@ -284,6 +284,36 @@ class Api {
   static Future<void> setStatus(String taskId, TaskStatus status) =>
       updateTask(taskId, {'status': status.code});
 
+  static void _dropTaskCaches() {
+    Cache.removeWhere((k) => k.startsWith('tasks:') || k.startsWith('lists:') || k.startsWith('projects') || k == 'projects');
+  }
+
+  /// حذف ناعم: العنصر يختفي من الواجهة، والتراجع ممكن لخمس ثواني.
+  static Future<void> deleteTask(String id) async {
+    await client.rpc('delete_task', params: {'p_task_id': id});
+    Cache.remove('task:$id');
+    Cache.remove('notes:$id');
+    Cache.remove('log:$id');
+    _dropTaskCaches();
+  }
+
+  static Future<void> restoreTask(String id) async {
+    await client.rpc('restore_task', params: {'p_task_id': id});
+    Cache.remove('task:$id');
+    Cache.remove('notes:$id');
+    _dropTaskCaches();
+  }
+
+  static Future<void> deleteList(String id) async {
+    await client.rpc('delete_list', params: {'p_list_id': id});
+    _dropTaskCaches();
+  }
+
+  static Future<void> restoreList(String id) async {
+    await client.rpc('restore_list', params: {'p_list_id': id});
+    _dropTaskCaches();
+  }
+
   static Future<List<TaskNote>> notes(String taskId, {bool fresh = false}) async {
     final rows = await _cachedList(
         'notes:$taskId',

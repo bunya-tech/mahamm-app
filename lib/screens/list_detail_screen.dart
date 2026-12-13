@@ -5,6 +5,8 @@ import '../services/api.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/delete.dart';
+import '../widgets/skeleton.dart';
 import 'home_screen.dart';
 import 'task_detail_screen.dart';
 import 'visibility_screen.dart';
@@ -29,18 +31,21 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool fresh = false}) async {
+    if (!fresh) {
+      setState(() {
+        _loading = _tasks.isEmpty;
+        _error = null;
+      });
+    }
     try {
-      final tasks = await Api.tasksForList(widget.list.id);
+      final tasks = await Api.tasksForList(widget.list.id, fresh: fresh);
       if (!mounted) return;
       setState(() {
         _tasks = tasks;
         _loading = false;
       });
+      if (!fresh) _load(fresh: true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -149,7 +154,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                       const SizedBox(height: 18),
                       SectionTitle(title: 'التاسكات', trailing: Text('${_tasks.length}', style: AppText.caption)),
                       if (_loading)
-                        const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: LoadingView())
+                        const TaskCardSkeleton()
                       else if (_error != null)
                         ErrorView(message: _error!, onRetry: _load)
                       else if (_tasks.isEmpty)
@@ -162,10 +167,30 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                               : null,
                         )
                       else
-                        ..._tasks.map((t) => Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: TaskCard(task: t),
-                            )),
+                        ..._tasks.asMap().entries.map((e) {
+                          final t = e.value;
+                          return SwipeToDelete(
+                            itemKey: t.id,
+                            label: t.title,
+                            message: 'التاسك هتتشال من الليست ومن قائمة مهامك، وملاحظاتها كمان. تقدر ترجعها من زرار «تراجع» لمدة ٥ ثواني.',
+                            onDelete: () async {
+                              await Api.deleteTask(t.id);
+                              if (mounted) setState(() => _tasks.removeWhere((x) => x.id == t.id));
+                              context.read<AppState>().loadMyTasks(fresh: true);
+                            },
+                            onUndo: () async {
+                              await Api.restoreTask(t.id);
+                              await _load(fresh: true);
+                            },
+                            child: StaggerIn(
+                              index: e.key,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: TaskCard(task: t),
+                              ),
+                            ),
+                          );
+                        }),
                     ],
                   ),
                 ),
