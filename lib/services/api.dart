@@ -152,7 +152,7 @@ class Api {
 
   // ---------- tasks ----------
   static const _taskSelect =
-      '*, assignee:profiles!tasks_assignee_id(id, full_name), task_lists(title), projects(name)';
+      '*, assignee:profiles!tasks_assignee_id_fkey(id, full_name), task_lists(title), projects(name)';
 
   static Future<List<TaskItem>> tasksForList(String listId) async {
     final rows = await client.from('tasks').select(_taskSelect).eq('list_id', listId).order('position').order('created_at');
@@ -211,7 +211,7 @@ class Api {
   static Future<List<TaskNote>> notes(String taskId) async {
     final rows = await client
         .from('task_notes')
-        .select('*, author:profiles!task_notes_author_id(full_name)')
+        .select('*, author:profiles!task_notes_author_id_fkey(full_name)')
         .eq('task_id', taskId)
         .order('created_at', ascending: false);
     return rows.map((e) => TaskNote.fromJson(e)).toList();
@@ -256,7 +256,7 @@ class Api {
   static Future<List<StatusLogEntry>> statusLog(String taskId) async {
     final rows = await client
         .from('task_status_log')
-        .select('*, changer:profiles!task_status_log_changed_by(full_name)')
+        .select('*, changer:profiles!task_status_log_changed_by_fkey(full_name)')
         .eq('task_id', taskId)
         .order('created_at', ascending: false);
     return rows.map((e) => StatusLogEntry.fromJson(e)).toList();
