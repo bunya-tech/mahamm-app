@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../services/api.dart';
 import '../services/cache.dart';
 import '../services/perf.dart';
+import '../services/push.dart';
 
 class AppState extends ChangeNotifier {
   Profile? profile;
@@ -141,6 +142,7 @@ class AppState extends ChangeNotifier {
         }
       }
       _listenNotifications();
+      unawaited(Push.init());
       error = null;
     } catch (e) {
       lastError = '$e';
@@ -229,6 +231,7 @@ class AppState extends ChangeNotifier {
   Future<void> logout() async {
     _channel?.unsubscribe();
     final scope = Api.userId;
+    await Push.clearToken();
     await Api.signOut();
     await Cache.clearScope(scope);
     profile = null;
