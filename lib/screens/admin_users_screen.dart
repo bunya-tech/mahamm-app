@@ -56,7 +56,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         backgroundColor: AppColors.surface,
         onRefresh: _reload,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+          padding: EdgeInsets.fromLTRB(pagePad(context), 10, pagePad(context), 28),
           children: [
             const Text('المستخدمين', style: AppText.h1),
             const SizedBox(height: 4),

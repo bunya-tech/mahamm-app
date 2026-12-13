@@ -20,7 +20,7 @@ class NotificationsScreen extends StatelessWidget {
         backgroundColor: AppColors.surface,
         onRefresh: () => context.read<AppState>().loadNotifications(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+          padding: EdgeInsets.fromLTRB(pagePad(context), 10, pagePad(context), 28),
           children: [
             Row(
               children: [

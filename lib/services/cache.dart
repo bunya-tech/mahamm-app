@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 class Cache {
   static SharedPreferences? _prefs;
   static String _scope = 'anon';
+  /// رفع الرقم يبطّل أي كاش قديم على أجهزة المستخدمين
+  static const int version = 2;
 
   static Future<void> init() async {
     _prefs ??= await SharedPreferences.getInstance();
@@ -17,7 +19,8 @@ class Cache {
     _scope = scope;
   }
 
-  static String _k(String key) => 'mcache:$_scope:$key';
+  static String _prefix([String? scope]) => 'mcache:v$version:${scope ?? _scope}:';
+  static String _k(String key) => '${_prefix()}$key';
 
   static bool has(String key) => _prefs?.getString(_k(key)) != null;
 
@@ -44,7 +47,7 @@ class Cache {
   static void removeWhere(bool Function(String key) test) {
     final p = _prefs;
     if (p == null) return;
-    final prefix = 'mcache:$_scope:';
+    final prefix = _prefix();
     for (final k in p.getKeys().where((k) => k.startsWith(prefix) && test(k.substring(prefix.length))).toList()) {
       p.remove(k);
     }
@@ -53,7 +56,7 @@ class Cache {
   static Future<void> clearScope(String scope) async {
     final p = _prefs;
     if (p == null) return;
-    final prefix = 'mcache:$scope:';
+    final prefix = _prefix(scope);
     for (final k in p.getKeys().where((k) => k.startsWith(prefix)).toList()) {
       await p.remove(k);
     }

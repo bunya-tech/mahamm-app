@@ -121,7 +121,8 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                   color: AppColors.cyan,
                   backgroundColor: AppColors.surface,
                   onRefresh: _load,
-                  child: ListView(
+                  child: PageWidth(
+                    child: ListView(
                     padding: const EdgeInsets.fromLTRB(18, 16, 18, 120),
                     children: [
                       GlassCard(
@@ -196,6 +197,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                     ],
                   ),
                 ),
+      ),
               ),
             ],
           ),

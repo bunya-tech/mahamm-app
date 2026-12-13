@@ -56,7 +56,8 @@ class _HomeScreenState extends State<HomeScreen> {
       color: AppColors.cyan,
       backgroundColor: AppColors.surface,
       onRefresh: _refresh,
-      child: ListView(
+      child: PageWidth(
+        child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 110),
         children: [
           Row(
@@ -149,6 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               }),
         ],
+      ),
       ),
       ),
     );

@@ -115,6 +115,29 @@ class GlassCard extends StatelessWidget {
   }
 }
 
+/// هامش جانبي بيحصر المحتوى في عرض مقروء على الشاشات العريضة.
+double pagePad(BuildContext context) {
+  final w = MediaQuery.of(context).size.width;
+  return w <= 720 ? 18 : ((w - 720) / 2) + 18;
+}
+
+/// يحصر المحتوى في عرض مقروء في وسط الشاشة على الديسكتوب.
+class PageWidth extends StatelessWidget {
+  final Widget child;
+  final double max;
+  const PageWidth({super.key, required this.child, this.max = 720});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: max),
+        child: child,
+      ),
+    );
+  }
+}
+
 class PillButton extends StatelessWidget {
   final String label;
   final IconData? icon;
