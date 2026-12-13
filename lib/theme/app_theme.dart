@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const bgTop = Color(0xFF070B22);
-  static const bgMid = Color(0xFF0D1436);
-  static const bgBottom = Color(0xFF141C46);
+  static const bgTop = Color(0xFF05081C);
+  static const bgMid = Color(0xFF0A1030);
+  static const bgBottom = Color(0xFF111A44);
+  static const bgDeep = Color(0xFF03050F);
+  static const shadow = Color(0xCC02040E);
   static const surface = Color(0xFF151D45);
   static const glass = Color(0x14FFFFFF);
   static const glassStrong = Color(0x22FFFFFF);
@@ -23,7 +25,19 @@ class AppGradients {
   static const background = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [AppColors.bgTop, AppColors.bgMid, AppColors.bgBottom],
+    colors: [AppColors.bgTop, AppColors.bgMid, AppColors.bgBottom, AppColors.bgDeep],
+    stops: [0.0, 0.42, 0.78, 1.0],
+  );
+  static const card = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0x1FFFFFFF), Color(0x0BFFFFFF), Color(0x06FFFFFF)],
+    stops: [0.0, 0.55, 1.0],
+  );
+  static const hero = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0x4D7C5CFF), Color(0x242E8BFF), Color(0x0AFFFFFF)],
   );
   static const primary = LinearGradient(
     colors: [AppColors.violet, AppColors.blue],
@@ -96,6 +110,13 @@ class AppTheme {
           borderSide: const BorderSide(color: AppColors.cyan, width: 1.4),
         ),
       ),
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+      }),
       textSelectionTheme: const TextSelectionThemeData(cursorColor: AppColors.cyan),
       dividerTheme: const DividerThemeData(color: AppColors.stroke, thickness: 1),
     );
@@ -103,12 +124,13 @@ class AppTheme {
 }
 
 class AppText {
-  static const h1 = TextStyle(fontFamily: 'Cairo', fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.text, height: 1.35);
-  static const h2 = TextStyle(fontFamily: 'Cairo', fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text, height: 1.4);
-  static const h3 = TextStyle(fontFamily: 'Cairo', fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text, height: 1.45);
-  static const body = TextStyle(fontFamily: 'Cairo', fontSize: 14, color: AppColors.text, height: 1.6);
+  static const display = TextStyle(fontFamily: 'Cairo', fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.text, height: 1.25, letterSpacing: -0.4);
+  static const h1 = TextStyle(fontFamily: 'Cairo', fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.text, height: 1.3, letterSpacing: -0.2);
+  static const h2 = TextStyle(fontFamily: 'Cairo', fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text, height: 1.35);
+  static const h3 = TextStyle(fontFamily: 'Cairo', fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text, height: 1.4);
+  static const body = TextStyle(fontFamily: 'Cairo', fontSize: 14, color: AppColors.text, height: 1.65);
   static const bodyDim = TextStyle(fontFamily: 'Cairo', fontSize: 13.5, color: AppColors.textDim, height: 1.6);
-  static const caption = TextStyle(fontFamily: 'Cairo', fontSize: 12, color: AppColors.textFaint, height: 1.5);
+  static const caption = TextStyle(fontFamily: 'Cairo', fontSize: 12, color: AppColors.textFaint, height: 1.5, letterSpacing: 0.1);
   static const label = TextStyle(fontFamily: 'Cairo', fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textDim);
   static const button = TextStyle(fontFamily: 'Cairo', fontSize: 15.5, fontWeight: FontWeight.w700, color: Colors.white);
 }

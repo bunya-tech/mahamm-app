@@ -75,26 +75,31 @@ class GlassCard extends StatelessWidget {
     this.color,
     this.border,
     this.onTap,
-    this.blur = 18,
+    this.blur = 0,
   });
 
   @override
   Widget build(BuildContext context) {
+    // البلور غالي على الأداء، فبنستخدمه طبقة واحدة بس لما يتطلب الأمر
+    final inner = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color ?? (gradient == null ? AppColors.glass : null),
+        gradient: gradient ?? (color == null ? AppGradients.card : null),
+        borderRadius: BorderRadius.circular(radius),
+        border: border ?? Border.all(color: AppColors.stroke, width: 1),
+        boxShadow: [
+          BoxShadow(color: AppColors.shadow, blurRadius: 22, offset: const Offset(0, 12), spreadRadius: -6),
+          BoxShadow(color: AppColors.violet.withValues(alpha: 0.06), blurRadius: 30, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: child,
+    );
     final content = ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            color: color ?? (gradient == null ? AppColors.glass : null),
-            gradient: gradient ?? (color == null ? AppGradients.glass : null),
-            borderRadius: BorderRadius.circular(radius),
-            border: border ?? Border.all(color: AppColors.stroke, width: 1),
-          ),
-          child: child,
-        ),
-      ),
+      child: blur <= 0
+          ? inner
+          : BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: inner),
     );
     return Container(
       margin: margin,
@@ -241,12 +246,17 @@ class ProgressRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _RingPainter(value.clamp(0.0, 1.0), stroke, gradient, track),
-        child: Center(child: center),
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (context, animated, _) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(
+          painter: _RingPainter(animated, stroke, gradient, track),
+          child: Center(child: center),
+        ),
       ),
     );
   }
