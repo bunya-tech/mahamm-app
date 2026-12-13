@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_config.dart';
 import '../models/models.dart';
+import 'cache.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -15,20 +16,60 @@ class Api {
 
   static String get userId => client.auth.currentUser?.id ?? '';
 
+  /// عدد الطلبات الشبكية من آخر تصفير (لقياس الأداء).
+  static int requestCount = 0;
+  static void resetRequests() => requestCount = 0;
+
+  static Future<List<Map<String, dynamic>>> _cachedList(
+    String key,
+    Future<List<Map<String, dynamic>>> Function() fetch, {
+    bool fresh = false,
+  }) async {
+    if (!fresh) {
+      final hit = Cache.get(key);
+      if (hit is List && hit.isNotEmpty) {
+        return hit.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    }
+    requestCount++;
+    final rows = await fetch();
+    Cache.put(key, rows);
+    return rows;
+  }
+
+  static Future<Map<String, dynamic>> _cachedMap(
+    String key,
+    Future<Map<String, dynamic>> Function() fetch, {
+    bool fresh = false,
+  }) async {
+    if (!fresh) {
+      final hit = Cache.get(key);
+      if (hit is Map) return Map<String, dynamic>.from(hit);
+    }
+    requestCount++;
+    final row = await fetch();
+    Cache.put(key, row);
+    return row;
+  }
+
   // ---------- auth ----------
   static Future<AuthResponse> signIn(String email, String password) =>
       client.auth.signInWithPassword(email: email.trim(), password: password);
 
   static Future<void> signOut() => client.auth.signOut();
 
-  static Future<Profile> myProfile() async {
-    final row = await client.from('profiles').select().eq('id', userId).single();
+  static Future<Profile> myProfile({bool fresh = false}) async {
+    final row = await _cachedMap('profile:$userId',
+        () => client.from('profiles').select().eq('id', userId).single(),
+        fresh: fresh);
     return Profile.fromJson(row);
   }
 
   // ---------- profiles / users ----------
-  static Future<List<Profile>> users() async {
-    final rows = await client.from('profiles').select().order('created_at');
+  static Future<List<Profile>> users({bool fresh = false}) async {
+    final rows = await _cachedList('users',
+        () => client.from('profiles').select().order('created_at'),
+        fresh: fresh);
     return rows.map((e) => Profile.fromJson(e)).toList();
   }
 
@@ -72,20 +113,28 @@ class Api {
   }
 
   // ---------- projects ----------
-  static Future<List<Project>> projects() async {
-    final rows = await client.from('projects').select().order('created_at', ascending: false);
-    final progress = await client.from('project_progress').select();
-    final byId = {for (final p in progress) p['project_id'] as String: p};
-    return rows.map((row) {
-      final p = Map<String, dynamic>.from(row);
-      final prog = byId[p['id']];
-      if (prog != null) {
-        p['total_tasks'] = prog['total_tasks'];
-        p['done_tasks'] = prog['done_tasks'];
-        p['percent'] = prog['percent'];
-      }
-      return Project.fromJson(p);
-    }).toList();
+  static Future<List<Project>> projects({bool fresh = false}) async {
+    final res = await _cachedList('projects', () async {
+      // الطلبين في نفس اللحظة بدل ما يكونوا ورا بعض
+      final results = await Future.wait([
+        client.from('projects').select().order('created_at', ascending: false),
+        client.from('project_progress').select(),
+      ]);
+      final rows = results[0];
+      final progress = results[1];
+      final byId = {for (final p in progress) p['project_id'] as String: p};
+      return rows.map((row) {
+        final m = Map<String, dynamic>.from(row);
+        final prog = byId[m['id']];
+        if (prog != null) {
+          m['total_tasks'] = prog['total_tasks'];
+          m['done_tasks'] = prog['done_tasks'];
+          m['percent'] = prog['percent'];
+        }
+        return m;
+      }).toList();
+    }, fresh: fresh);
+    return res.map(Project.fromJson).toList();
   }
 
   static Future<Project> createProject(String name, String description, {String color = '#7C5CFF'}) async {
@@ -114,25 +163,33 @@ class Api {
   }
 
   // ---------- lists ----------
-  static Future<List<TaskListModel>> lists(String projectId) async {
-    final rows = await client
-        .from('task_lists')
-        .select()
-        .eq('project_id', projectId)
-        .order('position')
-        .order('created_at');
-    final progress = await client.from('list_progress').select().eq('project_id', projectId);
-    final byId = {for (final p in progress) p['list_id'] as String: p};
-    return rows.map((row) {
-      final m = Map<String, dynamic>.from(row);
-      final prog = byId[m['id']];
-      if (prog != null) {
-        m['total_tasks'] = prog['total_tasks'];
-        m['done_tasks'] = prog['done_tasks'];
-        m['percent'] = prog['percent'];
-      }
-      return TaskListModel.fromJson(m);
-    }).toList();
+  static Future<List<TaskListModel>> lists(String projectId, {bool fresh = false}) async {
+    final res = await _cachedList('lists:$projectId', () async {
+      final results = await Future.wait([
+        client
+            .from('task_lists')
+            .select()
+            .eq('project_id', projectId)
+            .isFilter('deleted_at', null)
+            .order('position')
+            .order('created_at'),
+        client.from('list_progress').select().eq('project_id', projectId),
+      ]);
+      final rows = results[0];
+      final progress = results[1];
+      final byId = {for (final p in progress) p['list_id'] as String: p};
+      return rows.map((row) {
+        final m = Map<String, dynamic>.from(row);
+        final prog = byId[m['id']];
+        if (prog != null) {
+          m['total_tasks'] = prog['total_tasks'];
+          m['done_tasks'] = prog['done_tasks'];
+          m['percent'] = prog['percent'];
+        }
+        return m;
+      }).toList();
+    }, fresh: fresh);
+    return res.map(TaskListModel.fromJson).toList();
   }
 
   static Future<TaskListModel> createList(String projectId, String title, {String description = '', bool isPrivate = false}) async {
@@ -154,18 +211,37 @@ class Api {
   static const _taskSelect =
       '*, assignee:profiles!tasks_assignee_id_fkey(id, full_name), task_lists(title), projects(name)';
 
-  static Future<List<TaskItem>> tasksForList(String listId) async {
-    final rows = await client.from('tasks').select(_taskSelect).eq('list_id', listId).order('position').order('created_at');
-    return rows.map((e) => TaskItem.fromJson(e)).toList();
+  static Future<List<TaskItem>> tasksForList(String listId, {bool fresh = false}) async {
+    final rows = await _cachedList(
+        'tasks:list:$listId',
+        () => client
+            .from('tasks')
+            .select(_taskSelect)
+            .eq('list_id', listId)
+            .isFilter('deleted_at', null)
+            .order('position')
+            .order('created_at'),
+        fresh: fresh);
+    return rows.map(TaskItem.fromJson).toList();
   }
 
-  static Future<List<TaskItem>> myTasks() async {
-    final rows = await client.from('tasks').select(_taskSelect).eq('assignee_id', userId).order('created_at', ascending: false);
-    return rows.map((e) => TaskItem.fromJson(e)).toList();
+  static Future<List<TaskItem>> myTasks({bool fresh = false}) async {
+    final rows = await _cachedList(
+        'tasks:mine:$userId',
+        () => client
+            .from('tasks')
+            .select(_taskSelect)
+            .eq('assignee_id', userId)
+            .isFilter('deleted_at', null)
+            .order('created_at', ascending: false),
+        fresh: fresh);
+    return rows.map(TaskItem.fromJson).toList();
   }
 
-  static Future<TaskItem> task(String id) async {
-    final row = await client.from('tasks').select(_taskSelect).eq('id', id).single();
+  static Future<TaskItem> task(String id, {bool fresh = false}) async {
+    final row = await _cachedMap(
+        'task:$id', () => client.from('tasks').select(_taskSelect).eq('id', id).single(),
+        fresh: fresh);
     return TaskItem.fromJson(row);
   }
 
@@ -208,13 +284,17 @@ class Api {
   static Future<void> setStatus(String taskId, TaskStatus status) =>
       updateTask(taskId, {'status': status.code});
 
-  static Future<List<TaskNote>> notes(String taskId) async {
-    final rows = await client
-        .from('task_notes')
-        .select('*, author:profiles!task_notes_author_id_fkey(full_name)')
-        .eq('task_id', taskId)
-        .order('created_at', ascending: false);
-    return rows.map((e) => TaskNote.fromJson(e)).toList();
+  static Future<List<TaskNote>> notes(String taskId, {bool fresh = false}) async {
+    final rows = await _cachedList(
+        'notes:$taskId',
+        () => client
+            .from('task_notes')
+            .select('*, author:profiles!task_notes_author_id_fkey(full_name)')
+            .eq('task_id', taskId)
+            .isFilter('deleted_at', null)
+            .order('created_at', ascending: false),
+        fresh: fresh);
+    return rows.map(TaskNote.fromJson).toList();
   }
 
   static Future<void> addTextNote(String taskId, String body) async {
@@ -253,13 +333,16 @@ class Api {
   static Future<String> signedMediaUrl(String path) =>
       client.storage.from(AppConfig.mediaBucket).createSignedUrl(path, 3600);
 
-  static Future<List<StatusLogEntry>> statusLog(String taskId) async {
-    final rows = await client
-        .from('task_status_log')
-        .select('*, changer:profiles!task_status_log_changed_by_fkey(full_name)')
-        .eq('task_id', taskId)
-        .order('created_at', ascending: false);
-    return rows.map((e) => StatusLogEntry.fromJson(e)).toList();
+  static Future<List<StatusLogEntry>> statusLog(String taskId, {bool fresh = false}) async {
+    final rows = await _cachedList(
+        'log:$taskId',
+        () => client
+            .from('task_status_log')
+            .select('*, changer:profiles!task_status_log_changed_by_fkey(full_name)')
+            .eq('task_id', taskId)
+            .order('created_at', ascending: false),
+        fresh: fresh);
+    return rows.map(StatusLogEntry.fromJson).toList();
   }
 
   // ---------- visibility ----------
@@ -290,9 +373,12 @@ class Api {
   }
 
   // ---------- focus (هشتغل عليه النهاردة) ----------
-  static Future<Set<String>> todayFocus() async {
+  static Future<Set<String>> todayFocus({bool fresh = false}) async {
     final today = DateTime.now().toIso8601String().split('T').first;
-    final rows = await client.from('task_focus').select('task_id').eq('user_id', userId).eq('focus_date', today);
+    final rows = await _cachedList(
+        'focus:$userId:$today',
+        () => client.from('task_focus').select('task_id').eq('user_id', userId).eq('focus_date', today),
+        fresh: fresh);
     return rows.map((e) => e['task_id'] as String).toSet();
   }
 
@@ -308,14 +394,17 @@ class Api {
   }
 
   // ---------- notifications ----------
-  static Future<List<AppNotification>> notifications() async {
-    final rows = await client
-        .from('notifications')
-        .select()
-        .eq('user_id', userId)
-        .order('created_at', ascending: false)
-        .limit(60);
-    return rows.map((e) => AppNotification.fromJson(e)).toList();
+  static Future<List<AppNotification>> notifications({bool fresh = false}) async {
+    final rows = await _cachedList(
+        'notifications:$userId',
+        () => client
+            .from('notifications')
+            .select()
+            .eq('user_id', userId)
+            .order('created_at', ascending: false)
+            .limit(60),
+        fresh: fresh);
+    return rows.map(AppNotification.fromJson).toList();
   }
 
   static Future<int> unreadCount() async {

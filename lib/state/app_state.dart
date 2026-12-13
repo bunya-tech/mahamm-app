@@ -3,15 +3,22 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
 import '../services/api.dart';
+import '../services/cache.dart';
+import '../services/perf.dart';
 
 class AppState extends ChangeNotifier {
   Profile? profile;
   List<Project> projects = [];
   List<Profile> users = [];
   List<AppNotification> notifications = [];
+  List<TaskItem> myTasks = [];
   Set<String> focus = {};
   int unread = 0;
+
+  /// true لما تكون البيانات جاية من الكاش (أول ما التطبيق يفتح)
+  bool hydrated = false;
   bool loading = true;
+  bool refreshing = false;
   String? error;
   String? lastError;
   RealtimeChannel? _channel;
@@ -21,21 +28,46 @@ class AppState extends ChangeNotifier {
   bool get canManage => profile?.role == AppRole.admin || profile?.role == AppRole.manager;
   bool get canEdit => profile?.role != AppRole.viewer;
 
+  /// أول فتحة في العمر: مفيش كاش خالص
+  bool get firstRun => !hydrated && myTasks.isEmpty && projects.isEmpty;
+
   Future<void> boot() async {
     loading = true;
     error = null;
     notifyListeners();
-    try {
-      if (signedIn) {
-        await refreshAll();
-      }
-    } catch (e) {
-      error = e.toString();
-      profile = null;
-    } finally {
+    if (!signedIn) {
       loading = false;
       notifyListeners();
+      return;
     }
+    final sw = Perf.start('boot');
+    Cache.setScope(Api.userId);
+    Api.resetRequests();
+
+    // 1) كاش: الشاشة تتفتح فورًا ببيانات حقيقية
+    try {
+      profile = await Api.myProfile();
+      hydrated = true;
+    } catch (_) {}
+    try {
+      final res = await Future.wait([
+        Api.projects(),
+        Api.myTasks(),
+        Api.notifications(),
+        Api.todayFocus(),
+      ]);
+      projects = res[0] as List<Project>;
+      myTasks = res[1] as List<TaskItem>;
+      notifications = res[2] as List<AppNotification>;
+      focus = res[3] as Set<String>;
+      unread = notifications.where((n) => !n.isRead).length;
+    } catch (_) {}
+    loading = false;
+    notifyListeners();
+    Perf.mark('boot', sw, requests: Api.requestCount, cached: true);
+
+    // 2) تحديث في الخلفية
+    unawaited(refreshAll());
   }
 
   Future<void> signIn(String email, String password) async {
@@ -44,7 +76,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       await Api.signIn(email, password);
+      Cache.setScope(Api.userId);
       await refreshAll();
+      loading = false;
+      notifyListeners();
     } on AuthException catch (e) {
       error = _authMessage(e.message);
       loading = false;
@@ -66,53 +101,82 @@ class AppState extends ChangeNotifier {
     return 'تعذر تسجيل الدخول. راجع البيانات وجرب تاني.';
   }
 
+  /// موجة واحدة متوازية بدل سلسلة طلبات ورا بعض.
   Future<void> refreshAll() async {
+    if (refreshing) return;
+    refreshing = true;
+    final sw = Perf.start('refresh');
+    Api.resetRequests();
     try {
-      profile = await Api.myProfile();
-    } catch (e) {
-      lastError = 'profile: $e';
-      rethrow;
-    }
-    if (!profile!.isActive) {
-      await Api.signOut();
-      throw ApiException('الحساب موقوف. كلم الأدمن.');
-    }
-    for (final step in <Future<void> Function()>[
-      loadProjects,
-      loadNotifications,
-      loadFocus,
-      if (isAdmin || canManage) loadUsers,
-    ]) {
-      try {
-        await step();
-      } catch (e) {
-        lastError = '${lastError ?? ''} | $e';
+      final results = await Future.wait([
+        Api.myProfile(fresh: true),
+        Api.projects(fresh: true),
+        Api.myTasks(fresh: true),
+        Api.notifications(fresh: true),
+        Api.todayFocus(fresh: true),
+      ]);
+      profile = results[0] as Profile;
+      projects = results[1] as List<Project>;
+      myTasks = results[2] as List<TaskItem>;
+      notifications = results[3] as List<AppNotification>;
+      focus = results[4] as Set<String>;
+      unread = notifications.where((n) => !n.isRead).length;
+      hydrated = true;
+      if (!profile!.isActive) {
+        await Api.signOut();
+        throw ApiException('الحساب موقوف. كلم الأدمن.');
       }
+      if (isAdmin || canManage) {
+        try {
+          users = await Api.users(fresh: true);
+        } catch (e) {
+          lastError = 'users: $e';
+        }
+      }
+      _listenNotifications();
+      error = null;
+    } catch (e) {
+      lastError = '$e';
+      if (myTasks.isEmpty && projects.isEmpty) error = 'مش قادر أجيب البيانات. اسحب لتحت وجرب تاني.';
+    } finally {
+      refreshing = false;
+      loading = false;
+      notifyListeners();
+      Perf.mark('refresh', sw, requests: Api.requestCount);
     }
-    _listenNotifications();
-    loading = false;
+  }
+
+  Future<void> loadProjects({bool fresh = false}) async {
+    projects = await Api.projects(fresh: fresh);
     notifyListeners();
   }
 
-  Future<void> loadProjects() async {
-    projects = await Api.projects();
+  Future<void> loadMyTasks({bool fresh = false}) async {
+    myTasks = await Api.myTasks(fresh: fresh);
     notifyListeners();
   }
 
-  Future<void> loadUsers() async {
-    users = await Api.users();
+  Future<void> loadUsers({bool fresh = false}) async {
+    users = await Api.users(fresh: fresh);
     notifyListeners();
   }
 
-  Future<void> loadNotifications() async {
-    notifications = await Api.notifications();
+  Future<void> loadNotifications({bool fresh = false}) async {
+    notifications = await Api.notifications(fresh: fresh);
     unread = notifications.where((n) => !n.isRead).length;
     notifyListeners();
   }
 
-  Future<void> loadFocus() async {
-    focus = await Api.todayFocus();
+  Future<void> loadFocus({bool fresh = false}) async {
+    focus = await Api.todayFocus(fresh: fresh);
     notifyListeners();
+  }
+
+  /// بعد أي تعديل: نحدّث الجزء المتأثر بس بدل إعادة تحميل كل حاجة.
+  Future<void> reloadAfterTaskChange(String? taskId) async {
+    await loadMyTasks(fresh: true);
+    await loadProjects(fresh: true);
+    if (taskId != null) Cache.remove('task:$taskId');
   }
 
   Future<void> toggleFocus(String taskId) async {
@@ -124,6 +188,7 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
     await Api.toggleFocus(taskId, on);
+    Cache.remove('focus:${Api.userId}:${DateTime.now().toIso8601String().split('T').first}');
   }
 
   void _listenNotifications() {
@@ -138,28 +203,35 @@ class AppState extends ChangeNotifier {
 
   Future<void> markNotificationsRead() async {
     await Api.markAllRead();
-    notifications = notifications.map((n) => AppNotification(
-          id: n.id,
-          kind: n.kind,
-          title: n.title,
-          body: n.body,
-          taskId: n.taskId,
-          isRead: true,
-          createdAt: n.createdAt,
-        )).toList();
+    notifications = notifications
+        .map((n) => AppNotification(
+              id: n.id,
+              kind: n.kind,
+              title: n.title,
+              body: n.body,
+              taskId: n.taskId,
+              isRead: true,
+              createdAt: n.createdAt,
+            ))
+        .toList();
     unread = 0;
+    Cache.remove('notifications:${Api.userId}');
     notifyListeners();
   }
 
   Future<void> logout() async {
     _channel?.unsubscribe();
+    final scope = Api.userId;
     await Api.signOut();
+    await Cache.clearScope(scope);
     profile = null;
     projects = [];
     users = [];
     notifications = [];
+    myTasks = [];
     focus = {};
     unread = 0;
+    hydrated = false;
     notifyListeners();
   }
 }

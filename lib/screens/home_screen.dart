@@ -6,6 +6,7 @@ import '../services/api.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/skeleton.dart';
 import 'task_detail_screen.dart';
 import 'voice_task_screen.dart';
 
@@ -17,35 +18,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<TaskItem> _tasks = [];
-  bool _loading = true;
-  String? _error;
-
   @override
   void initState() {
     super.initState();
-    _load();
+    // البيانات بتيجي من الستور (كاش فوري) — مفيش نداء شبكة هنا
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final tasks = await Api.myTasks();
-      if (!mounted) return;
-      setState(() {
-        _tasks = tasks;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'مش قادر أجيب التاسكات. اسحب لتحت وجرب تاني.';
-        _loading = false;
-      });
-    }
+  Future<void> _refresh() async {
+    await context.read<AppState>().refreshAll();
   }
 
   String _greeting() {
@@ -59,11 +39,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final name = state.profile?.fullName.split(' ').first ?? '';
-    final today = _tasks.where((t) => state.focus.contains(t.id)).toList();
-    final open = _tasks.where((t) => t.status == TaskStatus.todo).length;
-    final done = _tasks.where((t) => t.status == TaskStatus.done).length;
-    final issue = _tasks.where((t) => t.status == TaskStatus.issue).length;
-    final total = _tasks.length;
+    final tasks = state.myTasks;
+    final today = tasks.where((t) => state.focus.contains(t.id)).toList();
+    final open = tasks.where((t) => t.status == TaskStatus.todo).length;
+    final done = tasks.where((t) => t.status == TaskStatus.done).length;
+    final issue = tasks.where((t) => t.status == TaskStatus.issue).length;
+    final total = tasks.length;
+    final firstLoad = state.firstRun && tasks.isEmpty;
     final percent = total == 0 ? 0 : (done * 100 / total).round();
 
     return Scaffold(
@@ -72,10 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: RefreshIndicator(
       color: AppColors.cyan,
       backgroundColor: AppColors.surface,
-      onRefresh: () async {
-        await _load();
-        await state.loadProjects();
-      },
+      onRefresh: _refresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 110),
         children: [
@@ -94,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
               IconPill(
                 icon: Icons.refresh_rounded,
                 tooltip: 'تحديث',
-                onTap: _load,
+                onTap: _refresh,
               ),
             ],
           ),
@@ -108,10 +87,10 @@ class _HomeScreenState extends State<HomeScreen> {
               style: AppText.caption,
             ),
           ),
-          if (_loading)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: LoadingView())
-          else if (_error != null)
-            ErrorView(message: _error!, onRetry: _load)
+          if (firstLoad)
+            const TaskCardSkeleton()
+          else if (state.error != null && tasks.isEmpty)
+            ErrorView(message: state.error!, onRetry: _refresh)
           else if (today.isEmpty)
             GlassCard(
               child: Row(
@@ -137,17 +116,20 @@ class _HomeScreenState extends State<HomeScreen> {
             title: 'كل تاسكاتي',
             trailing: Text('$total تاسك', style: AppText.caption),
           ),
-          if (!_loading && _error == null)
-            if (_tasks.isEmpty)
+          if (!firstLoad)
+            if (tasks.isEmpty)
               EmptyState(
                 icon: Icons.task_alt_rounded,
                 title: 'مفيش تاسكات مسندة لك',
                 subtitle: 'لما حد يسند لك تاسك هتلاقيها هنا.',
               )
             else
-              ..._tasks.map((t) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: TaskCard(task: t, showProject: true),
+              ...tasks.asMap().entries.map((e) => StaggerIn(
+                    index: e.key,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: TaskCard(task: e.value, showProject: true),
+                    ),
                   )),
         ],
       ),
@@ -273,9 +255,7 @@ class TaskCard extends StatelessWidget {
           MaterialPageRoute(builder: (_) => TaskDetailScreen(taskId: task.id)),
         );
         if (context.mounted) {
-          // تحديث الحالة بعد الرجوع
-          // ignore: invalid_use_of_protected_member
-          context.read<AppState>().notifyListeners();
+          await context.read<AppState>().loadMyTasks(fresh: true);
         }
       },
       child: Column(
