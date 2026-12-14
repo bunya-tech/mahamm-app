@@ -74,9 +74,30 @@ async function accessToken(): Promise<string> {
   return json.access_token as string;
 }
 
+
+/// دور صاحب التوكن من الـJWT (البوابة بتتحقق من التوقيع، إحنا بس بنقرأ الـclaim).
+function jwtRole(token: string): string | null {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return null;
+    const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return (json.role as string) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'POST only' }), { status: 405 });
+  }
+
+  // الدالة دي للاستخدام الداخلي بس (الترigger بيبعت بالـservice role).
+  // أي حد معاه الـanon key المعلن مايقدرش يبعت إشعارات لمستخدمين.
+  const authHeader = req.headers.get('Authorization') ?? '';
+  const callerToken = authHeader.replace(/^Bearer\s+/i, '');
+  if (jwtRole(callerToken) !== 'service_role') {
+    return new Response(JSON.stringify({ error: 'forbidden' }), { status: 403 });
   }
   let body: Record<string, unknown> = {};
   try {
