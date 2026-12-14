@@ -636,7 +636,15 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     );
     if (saved) await _load();
   }
+}
 
+/// كارت التاسك في شاشة الليست: بيقول «واقف فين» في سطر، وفيه إجراءات سريعة.
+class _ListTaskCard extends StatelessWidget {
+  final TaskItem task;
+  final VoidCallback onChanged;
+  const _ListTaskCard({required this.task, required this.onChanged});
+
+  @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return PremiumTaskCard(

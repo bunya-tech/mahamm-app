@@ -7,7 +7,7 @@ import '../theme/app_theme.dart';
 
 /// سبلاش متحرك: العلامة بتترسم قدام العين — الحلقة بتكتمل الأول وبعدها
 /// علامة الصح بتتخطّط (Lottie: assets/brand/splash_lottie.json).
-/// المدة ١.١٣ ثانية، وبحد أقصى ٢ ثانية قبل التسليم لأي شاشة تانية.
+/// المدة ١.٨ ثانية (الحلقة بيكتمل، وقفة قصيرة، وبعدها علامة الصح)، وبحد أقصى ٢.٥ ثانية.
 class AnimatedSplash extends StatefulWidget {
   final VoidCallback onDone;
   const AnimatedSplash({super.key, required this.onDone});
@@ -17,8 +17,8 @@ class AnimatedSplash extends StatefulWidget {
 }
 
 class _AnimatedSplashState extends State<AnimatedSplash> {
-  static const _animMs = 1130;
-  static const _capMs = 2000;
+  static const _animMs = 1800;
+  static const _capMs = 2500;
 
   Timer? _handoff;
   Timer? _cap;
