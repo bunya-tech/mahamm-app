@@ -238,6 +238,17 @@ class Api {
     }
   }
 
+  /// صلاحيات المستخدم الحالي داخل مشروع معيّن (مفاتيح زي view_members و change_member_role).
+  static Future<Set<String>> myProjectPermissions(String projectId) async {
+    try {
+      final res = await client.rpc('my_project_permissions', params: {'p_project': projectId});
+      if (res is List) return res.map((e) => e.toString()).toSet();
+      return <String>{};
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
   /// الأدوار المتاحة (الأساسية + اللي الأدمن عملها).
   static Future<List<AppRoleDef>> roles() async {
     final rows = await client.from('app_roles').select('id, key, name, is_builtin, is_owner').order('is_builtin', ascending: false);

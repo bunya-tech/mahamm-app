@@ -24,6 +24,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   List<Profile> _members = [];
   /// العدد الحقيقي للأعضاء من السيرفر (الدالة بتتخطى RLS) — بيسقط لعدد الصفوف المرئية لو الدالة مش موجودة.
   int? _memberCount;
+  /// صلاحياتي في المشروع ده (من الدالة my_project_permissions) — بتحدد مين يفتح شيت الأعضاء ويعمل إيه.
+  Set<String> _myPerms = <String>{};
   Map<String, ProjectMember> _memberRoles = {};
   List<AppRoleDef> _roles = [];
   bool _loading = true;
@@ -48,6 +50,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         Api.lists(widget.project.id, fresh: fresh),
         Api.projectMembers(widget.project.id),
         Api.projectMemberCount(widget.project.id),
+        Api.myProjectPermissions(widget.project.id),
       ]);
       final lists = res[0] as List<TaskListModel>;
       final memberRows = res[1] as List<ProjectMember>;
@@ -55,6 +58,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       setState(() {
         _lists = lists;
         _memberCount = res[2] as int?;
+        _myPerms = res[3] as Set<String>;
         _members = memberRows.map((m) => m.profile).toList();
         _memberRoles = {for (final m in memberRows) m.profile.id: m};
         _loading = false;
@@ -89,7 +93,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     IconPill(icon: Icons.arrow_forward_rounded, onTap: () => Navigator.of(context).pop()),
                     const SizedBox(width: 12),
                     Expanded(child: Text(widget.project.name, style: AppText.h2, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    if (state.canManage)
+                    if (state.canManage || _myPerms.contains('view_members'))
                       IconPill(icon: Icons.person_add_alt_rounded, tooltip: 'أعضاء المشروع', onTap: () => _manageMembers()),
                   ],
                 ),
@@ -374,6 +378,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) {
+          final canChangeRole = state.isAdmin || _myPerms.contains('change_member_role');
+          final canRemove = state.isAdmin || _myPerms.contains('remove_member');
+          final canInvite = state.isAdmin || _myPerms.contains('invite_member');
           final memberIds = _members.map((m) => m.id).toSet();
           final outsiders = state.users.where((u) => !memberIds.contains(u.id)).toList();
           Future<void> refresh() async {
@@ -433,6 +440,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                         fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.violet)),
                               )
                             else ...[
+                              if (!canChangeRole)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.03),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(color: AppColors.stroke),
+                                  ),
+                                  child: Text(info?.roleName ?? 'عضو',
+                                      style: AppText.caption.copyWith(fontSize: 12, fontWeight: FontWeight.w700)),
+                                )
+                              else
                               PopupMenuButton<String>(
                                 tooltip: 'تغيير الدور',
                                 color: Colors.white,
@@ -487,6 +506,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                 ),
                               ),
                               // فاصل واضح: أيقونة الشيل زر لوحده، مش ملزوقة في شيب الدور
+                              if (canRemove) ...[
                               Container(
                                 width: 1,
                                 height: 22,
@@ -508,13 +528,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   icon: const Icon(Icons.person_remove_outlined, size: 17, color: AppColors.rose),
                                 ),
                               ),
+                              ],
                             ],
                           ],
                         ),
                       ),
                     );
                   }),
-                  if (outsiders.isNotEmpty) ...[
+                  if (canInvite && outsiders.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     const Text('ضيف حد للمشروع', style: AppText.h3),
                     const SizedBox(height: 8),
