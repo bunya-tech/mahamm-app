@@ -594,7 +594,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                             label: Text(s.shortLabel, style: const TextStyle(fontFamily: 'IBM Plex Sans Arabic', fontSize: 12.5)),
                             selected: status == s,
                             onSelected: (_) => setSheet(() => status = s),
-                            selectedColor: const Color(0x2616A34A),
+                            selectedColor: const Color(0x260B6E5A),
                             backgroundColor: Colors.black.withValues(alpha: 0.04),
                             side: const BorderSide(color: AppColors.stroke),
                           ))

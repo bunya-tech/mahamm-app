@@ -10,9 +10,9 @@ class AppColors {
   static const glass = Color(0xFFF9FAFB);
   static const glassStrong = Color(0xFFF3F4F6);
   static const stroke = Color(0xFFE5E7EB);
-  static const violet = Color(0xFF16A34A);
-  static const blue = Color(0xFF0E9F6E);
-  static const cyan = Color(0xFF0E9F6E);
+  static const violet = Color(0xFF0B6E5A);
+  static const blue = Color(0xFF0C7F74);
+  static const cyan = Color(0xFF0C7F74);
   static const mint = Color(0xFF15803D);
   static const amber = Color(0xFFD97706);
   static const rose = Color(0xFFDC2626);
@@ -41,7 +41,7 @@ class AppGradients {
   static const green135 = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF1FBF5B), Color(0xFF0E8A45)],
+    colors: [Color(0xFF0B6E5A), Color(0xFF07544A)],
   );
   static const primary = green135;
   static const cool = green135;
@@ -71,16 +71,16 @@ class AppTheme {
         onSurfaceVariant: AppColors.textDim,
         outline: AppColors.stroke,
         outlineVariant: AppColors.stroke,
-        primaryContainer: const Color(0x2616A34A),
+        primaryContainer: const Color(0x260B6E5A),
         onPrimaryContainer: AppColors.mint,
-        secondaryContainer: const Color(0x2616A34A),
+        secondaryContainer: const Color(0x260B6E5A),
         onSecondaryContainer: AppColors.mint,
         tertiary: AppColors.amber,
         error: AppColors.rose,
       ),
       chipTheme: ChipThemeData(
         backgroundColor: const Color(0xFFF3F4F6),
-        selectedColor: const Color(0x2616A34A),
+        selectedColor: const Color(0x260B6E5A),
         disabledColor: const Color(0xFFF3F4F6),
         checkmarkColor: AppColors.mint,
         labelStyle: const TextStyle(

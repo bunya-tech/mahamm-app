@@ -175,11 +175,11 @@ class _TodayCard extends StatelessWidget {
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF1FBF5B), Color(0xFF0E8A45)],
+        colors: [Color(0xFF0B6E5A), Color(0xFF07544A)],
       ),
       border: Border.all(color: const Color(0x33FFFFFF), width: 1),
       boxShadow: const [
-        BoxShadow(color: Color(0x2E0E8A45), blurRadius: 26, offset: Offset(0, 12)),
+        BoxShadow(color: Color(0x2E07544A), blurRadius: 26, offset: Offset(0, 12)),
       ],
       child: Row(
         children: [

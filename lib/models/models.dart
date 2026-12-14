@@ -130,7 +130,7 @@ class Project {
         id: json['id'] as String,
         name: json['name'] as String? ?? '',
         description: json['description'] as String? ?? '',
-        color: json['color'] as String? ?? '#1FBF5B',
+        color: json['color'] as String? ?? '#0B6E5A',
         createdBy: json['created_by'] as String?,
         totalTasks: (json['total_tasks'] as num?)?.toInt() ?? 0,
         doneTasks: (json['done_tasks'] as num?)?.toInt() ?? 0,

@@ -196,7 +196,7 @@ class PillButton extends StatelessWidget {
               ? null
               : [
                   BoxShadow(
-                    color: const Color(0x2E0E8A45),
+                    color: const Color(0x2E07544A),
                     blurRadius: 26,
                     offset: const Offset(0, 10),
                   ),
@@ -437,7 +437,7 @@ class UserAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: highlight ? AppGradients.primary : AppGradients.cool,
         boxShadow: highlight
-            ? [BoxShadow(color: const Color(0x3316A34A), blurRadius: 14)]
+            ? [BoxShadow(color: const Color(0x330B6E5A), blurRadius: 14)]
             : null,
       ),
       child: Text(
@@ -474,7 +474,7 @@ class EmptyState extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(colors: [
-                  const Color(0x2616A34A),
+                  const Color(0x260B6E5A),
                   Colors.transparent,
                 ]),
                 border: Border.all(color: AppColors.stroke),
