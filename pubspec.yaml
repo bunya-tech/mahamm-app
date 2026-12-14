@@ -1,7 +1,7 @@
 name: mahamm
 description: "مهامّ — إدارة المشاريع والتاسكات"
 publish_to: 'none'
-version: 1.3.30+55
+version: 1.3.31+56
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
