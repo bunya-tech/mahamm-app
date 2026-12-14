@@ -148,6 +148,56 @@ class _RolesScreenState extends State<RolesScreen> {
     await _load();
   }
 
+  /// عرض صلاحيات مقفولة (الأدمن والمالك): كلها مفعّلة ومش قابلة للإلغاء.
+  /// الضمانة نفسها في الداتابيز (has_permission بترجّع true للأدمن والمالك مهما كانت صفوف الأدوار).
+  Future<void> _viewLocked(String title, String note) async {
+    if (!mounted) return;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(ctx).viewInsets.bottom + 22),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.78),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: SheetHandle()),
+              Text(title, style: AppText.h2),
+              const SizedBox(height: 6),
+              Text(note, style: AppText.caption),
+              const SizedBox(height: 10),
+              Expanded(
+                child: ListView(
+                  children: [
+                    for (final g in _groupNames.keys)
+                      if (_perms.any((p) => p.group == g)) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 4),
+                          child: Text(_groupNames[g]!, style: AppText.h3.copyWith(fontSize: 14)),
+                        ),
+                        ..._perms.where((p) => p.group == g).map((p) => CheckboxListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              activeColor: AppColors.violet,
+                              value: true,
+                              title: Text(p.label, style: AppText.body.copyWith(fontSize: 13.5)),
+                              onChanged: null,
+                            )),
+                      ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -176,12 +226,50 @@ class _RolesScreenState extends State<RolesScreen> {
                           Text('كل دور = مجموعة صلاحيات. الأدوار الأساسية زي ما هي، وتقدر تعمل أدوار جديدة وتوزّعها على أعضاء المشاريع.',
                               style: AppText.bodyDim),
                           const SizedBox(height: 14),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: GlassCard(
+                              radius: 20,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              onTap: () => _viewLocked('صلاحيات الأدمن',
+                                  'الأدمن عنده كل الصلاحيات دايمًا — مقفولة ومش قابلة للإلغاء، وده مضمون في قاعدة البيانات نفسها مش في الشاشة بس.'),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.violet.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: const Icon(Icons.admin_panel_settings_rounded,
+                                        size: 20, color: AppColors.violet),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('الأدمن', style: AppText.h3.copyWith(fontSize: 15)),
+                                        Text('كل الصلاحيات · مقفول',
+                                            style: AppText.caption.copyWith(fontSize: 11.5)),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.lock_rounded, size: 16, color: AppColors.textDim),
+                                ],
+                              ),
+                            ),
+                          ),
                           ..._roles.map((r) => Padding(
                                 padding: const EdgeInsets.only(bottom: 10),
                                 child: GlassCard(
                                   radius: 20,
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                  onTap: r.isBuiltin ? null : () => _edit(r),
+                                  onTap: r.isOwner
+                                      ? () => _viewLocked('صلاحيات المالك',
+                                          'مالك المشروع عنده كل الصلاحيات دايمًا — مقفولة ومش قابلة للإلغاء.')
+                                      : (r.isBuiltin ? null : () => _edit(r)),
                                   child: Row(
                                     children: [
                                       Container(
