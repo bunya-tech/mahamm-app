@@ -28,6 +28,8 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
   String? _assignee;
   TaskStatus _status = TaskStatus.todo;
   List<TaskListModel> _lists = [];
+  List<Profile> _members = [];
+  TaskPriority _priority = TaskPriority.medium;
   bool _saving = false;
   String? _error;
 
@@ -63,6 +65,13 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
     }
   }
 
+  Color _prioColor(TaskPriority p) => switch (p) {
+        TaskPriority.urgent => AppColors.rose,
+        TaskPriority.high => AppColors.amber,
+        TaskPriority.low => AppColors.textFaint,
+        TaskPriority.medium => AppColors.cyan,
+      };
+
   Future<void> _toggleListen() async {
     if (!_speechReady) return;
     if (_listening) {
@@ -89,12 +98,51 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
   void _applyTranscript(String text) {
     final clean = text.trim();
     if (clean.isEmpty) return;
+
+    // ١) الأولوية من الكلام
+    var prio = TaskPriority.medium;
+    if (RegExp(r'عاجل|عاجلة|مستعجل|ضروري حالا|حالا').hasMatch(clean)) {
+      prio = TaskPriority.urgent;
+    } else if (RegExp(r'مهم|مهمة|أولوية عالية').hasMatch(clean)) {
+      prio = TaskPriority.high;
+    } else if (RegExp(r'مش مستعجل|وقت ما نقدر|بعدين').hasMatch(clean)) {
+      prio = TaskPriority.low;
+    }
+
+    // ٢) المسند إليه: بنطابق اسم أي عضو في المشروع على الكلام
+    String? assigneeId;
+    String? matchedName;
+    for (final m in _members) {
+      final tokens = m.fullName.split(RegExp(r'\s+')).where((t) => t.trim().length >= 3);
+      for (final t in tokens) {
+        if (clean.contains(t)) {
+          assigneeId = m.id;
+          matchedName = m.fullName;
+          break;
+        }
+      }
+      if (assigneeId != null) break;
+    }
+
+    // ٣) لو فيه «لـ فلان» والاسم مش عضو، نقول له بصراحة
+    String? note;
+    if (assigneeId == null) {
+      final m = RegExp(r'(?:ل|لـ|لصالح|على)\s+([\u0600-\u06FF]{3,}(?:\s+[\u0600-\u06FF]{3,})?)').firstMatch(clean);
+      if (m != null) {
+        note = 'الاسم «${m.group(1)!.trim()}» مش عضو في المشروع — اختر المسند إليه بنفسك.';
+      }
+    }
+
     final parts = clean.split(RegExp(r'[.،؟!\n]'));
     final first = parts.firstWhere((p) => p.trim().isNotEmpty, orElse: () => clean);
     setState(() {
       _title.text = first.trim();
       final rest = clean.substring(first.length).replaceFirst(RegExp(r'^[.،؟!\s]+'), '');
       _desc.text = rest.trim();
+      _priority = prio;
+      if (assigneeId != null) _assignee = assigneeId;
+      if (note != null) _note = note;
+      if (assigneeId != null) _note = 'اتفهم إنها مسندة لـ $matchedName — راجعها قبل الحفظ.';
     });
   }
 
@@ -109,9 +157,11 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
   Future<void> _loadLists() async {
     if (_projectId == null) return;
     final lists = await Api.lists(_projectId!);
+    final members = await Api.projectMembers(_projectId!);
     if (!mounted) return;
     setState(() {
       _lists = lists;
+      _members = members.map((m) => m.profile).toList();
       _listId = lists.isNotEmpty ? lists.first.id : null;
     });
   }
@@ -132,6 +182,7 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
         title: _title.text.trim(),
         description: _desc.text.trim(),
         status: _status,
+        priority: _priority,
         assigneeId: _assignee,
       );
       if (!mounted) return;
@@ -263,6 +314,39 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
                           .toList(),
                       onChanged: (v) => setState(() => _listId = v),
                     ),
+                    const SizedBox(height: 14),
+                    const Text('الأهمية', style: AppText.label),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final pr in TaskPriority.values)
+                          GestureDetector(
+                            onTap: () => setState(() => _priority = pr),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: _priority == pr
+                                    ? _prioColor(pr).withValues(alpha: 0.14)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(100),
+                                border: Border.all(
+                                  color: _priority == pr ? _prioColor(pr) : AppColors.stroke,
+                                  width: _priority == pr ? 1.6 : 1,
+                                ),
+                              ),
+                              child: Text(
+                                pr.label,
+                                style: AppText.label.copyWith(
+                                  color: _priority == pr ? _prioColor(pr) : AppColors.textDim,
+                                  fontWeight: _priority == pr ? FontWeight.w800 : FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 12),
                     const Text('مسند لـ', style: AppText.label),
                     const SizedBox(height: 8),
@@ -271,7 +355,7 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
                       dropdownColor: AppColors.surface,
                       style: AppText.body,
                       decoration: const InputDecoration(hintText: 'اختار الشخص'),
-                      items: state.users
+                      items: (_members.isNotEmpty ? _members : state.users)
                           .map((u) => DropdownMenuItem(value: u.id, child: Text(u.fullName, style: AppText.body)))
                           .toList(),
                       onChanged: (v) => setState(() => _assignee = v),
