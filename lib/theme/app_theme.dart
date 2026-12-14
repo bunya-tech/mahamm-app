@@ -64,6 +64,32 @@ class AppTheme {
         onSurface: AppColors.text,
         onPrimary: Colors.white,
         brightness: Brightness.light,
+        // من غير السطور دي Material 3 بيرجّع ألوان بنفسجية افتراضية
+        // في الشرائح (chips) والقوائم والتواريخ.
+        surfaceTint: Colors.transparent,
+        surfaceVariant: const Color(0xFFF3F4F6),
+        onSurfaceVariant: AppColors.textDim,
+        outline: AppColors.stroke,
+        outlineVariant: AppColors.stroke,
+        primaryContainer: const Color(0x2616A34A),
+        onPrimaryContainer: AppColors.mint,
+        secondaryContainer: const Color(0x2616A34A),
+        onSecondaryContainer: AppColors.mint,
+        tertiary: AppColors.amber,
+        error: AppColors.rose,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: const Color(0xFFF3F4F6),
+        selectedColor: const Color(0x2616A34A),
+        disabledColor: const Color(0xFFF3F4F6),
+        checkmarkColor: AppColors.mint,
+        labelStyle: const TextStyle(
+            fontFamily: 'IBM Plex Sans Arabic', fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.text),
+        secondaryLabelStyle: const TextStyle(
+            fontFamily: 'IBM Plex Sans Arabic', fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.mint),
+        side: const BorderSide(color: AppColors.stroke),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        surfaceTintColor: Colors.transparent,
       ),
       textTheme: base.textTheme.apply(
         fontFamily: 'IBM Plex Sans Arabic',
