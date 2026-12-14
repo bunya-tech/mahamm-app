@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'api.dart';
 
@@ -10,12 +11,55 @@ class Push {
   static bool _ready = false;
 
   static const _options = FirebaseOptions(
-    apiKey: 'AIzaSyDovLKo3djdRbs963vqKdbj-geRWyzMTrg',
+    apiKey: 'AIzaSyBh7xHR2H8oirfNGBL-7TpQbrIq7Cpi-wY',
     appId: '1:784485685232:android:bd3cc3e2da75ea383fef35',
     messagingSenderId: '784485685232',
     projectId: 'mahamm-a1553',
     storageBucket: 'mahamm-a1553.firebasestorage.app',
   );
+
+  /// نفس القناة اللي دالة send-push بتبعت عليها. لازم تتعمل قبل getToken،
+  /// وإلا أندرويد 8+ بيرمي الإشعار من غير ما يظهر.
+  static const channel = AndroidNotificationChannel(
+    'mahamm_default',
+    'إشعارات مهامّ',
+    description: 'تنبيهات المهام والتكليفات وتغيير الحالة',
+    importance: Importance.high,
+  );
+
+  static final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
+
+  static Future<void> _initLocal() async {
+    const settings = InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    );
+    await _local.initialize(settings);
+    final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await android?.createNotificationChannel(channel);
+    await android?.requestNotificationsPermission();
+  }
+
+  static Future<void> _showForeground(RemoteMessage m) async {
+    final n = m.notification;
+    final title = n?.title ?? m.data['title']?.toString();
+    final body = n?.body ?? m.data['body']?.toString();
+    if (title == null && body == null) return;
+    await _local.show(
+      m.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch.remainder(100000),
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          channel.id,
+          channel.name,
+          channelDescription: channel.description,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+        ),
+      ),
+    );
+  }
 
   /// بيتنادى بعد تسجيل الدخول (مش على الويب).
   static Future<void> init() async {
@@ -24,13 +68,16 @@ class Push {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(options: _options);
       }
+      await _initLocal();
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission(alert: true, badge: true, sound: true);
       final token = await messaging.getToken();
+      debugPrint('[push] token: ${token == null ? "null" : "ok"}');
       if (token != null) await saveToken(token);
       messaging.onTokenRefresh.listen(saveToken);
       FirebaseMessaging.onMessage.listen((m) {
         debugPrint('[push] foreground: ${m.notification?.title}');
+        _showForeground(m);
       });
       _ready = true;
     } catch (e) {

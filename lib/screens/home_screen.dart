@@ -371,19 +371,42 @@ class TaskCard extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: 'خيارات',
-                onPressed: () => _openMenu(context, state),
-                icon: const Icon(Icons.more_horiz_rounded, size: 20, color: AppColors.textFaint),
+              GestureDetector(
+                onTap: () => state.toggleFocus(task.id),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: inFocus ? AppColors.cyan.withValues(alpha: 0.12) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: inFocus ? AppColors.cyan.withValues(alpha: 0.45) : AppColors.stroke,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        inFocus ? Icons.bolt_rounded : Icons.bolt_outlined,
+                        size: 14,
+                        color: inFocus ? AppColors.cyan : AppColors.textFaint,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'النهاردة',
+                        style: AppText.caption.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: inFocus ? AppColors.cyan : AppColors.textFaint,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
               IconButton(
-                tooltip: inFocus ? 'شيل من النهاردة' : 'هشتغل عليه النهاردة',
-                onPressed: () => state.toggleFocus(task.id),
-                icon: Icon(
-                  inFocus ? Icons.bolt_rounded : Icons.bolt_outlined,
-                  color: inFocus ? AppColors.cyan : AppColors.textFaint,
-                  size: 21,
-                ),
+                tooltip: 'خيارات',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _openMenu(context, state),
+                icon: const Icon(Icons.more_vert_rounded, size: 18, color: AppColors.textFaint),
               ),
             ],
           ),
