@@ -97,6 +97,25 @@ class AppState extends ChangeNotifier {
     unawaited(refreshAll());
   }
 
+  /// دخول سريع مؤقت للأدمن (زرار في شاشة الدخول).
+  Future<void> quickAdminSignIn() async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      await Api.quickAdminSignIn();
+      Cache.setScope(Api.userId);
+      await refreshAll();
+      loading = false;
+      notifyListeners();
+    } catch (e) {
+      error = 'مش قادر أدخل دلوقتي. جرب تاني.';
+      loading = false;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   Future<void> signIn(String email, String password) async {
     loading = true;
     error = null;

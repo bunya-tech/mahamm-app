@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:typed_data';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_config.dart';
 import '../models/models.dart';
@@ -60,6 +62,28 @@ class Api {
 
   static Future<void> changePassword(String password) =>
       client.auth.updateUser(UserAttributes(password: password));
+
+  /// دخول سريع مؤقت للأدمن من غير باسورد (زرار في شاشة الدخول).
+  /// بياخد توكن من edge function وبيدخل بيه.
+  static Future<AuthResponse> quickAdminSignIn() async {
+    final res = await http.post(
+      Uri.parse('${AppConfig.supabaseUrl}/functions/v1/quick-admin'),
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': AppConfig.supabaseAnonKey,
+        'Authorization': 'Bearer ${AppConfig.supabaseAnonKey}',
+      },
+      body: '{}',
+    );
+    if (res.statusCode != 200) {
+      throw ApiException('تعذر الدخول السريع (${res.statusCode})');
+    }
+    final tokenHash = (jsonDecode(res.body) as Map<String, dynamic>)['token_hash'] as String?;
+    if (tokenHash == null || tokenHash.isEmpty) {
+      throw ApiException('تعذر الدخول السريع');
+    }
+    return client.auth.verifyOTP(tokenHash: tokenHash, type: OtpType.magiclink);
+  }
 
   static Future<Profile> myProfile({bool fresh = false}) async {
     final row = await _cachedMap('profile:$userId',
