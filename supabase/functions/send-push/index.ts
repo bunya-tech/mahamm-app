@@ -133,7 +133,14 @@ Deno.serve(async (req) => {
           data: { task_id: taskId, kind },
           android: {
             priority: 'high',
-            notification: { channel_id: 'mahamm_default', sound: 'default' },
+            notification: {
+              // قناة v2: أندرويد بيتجاهل تغيير النغمة على قناة موجودة، فبنستخدم قناة جديدة
+              channel_id: 'mahamm_default_v2',
+              sound: 'notification_sound',
+              image: 'https://bunya-tech.github.io/mahamm-app/icons/Icon-192.png',
+              default_vibrate_timings: true,
+              notification_priority: 'PRIORITY_HIGH',
+            },
           },
         },
       }),

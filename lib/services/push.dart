@@ -20,18 +20,22 @@ class Push {
 
   /// نفس القناة اللي دالة send-push بتبعت عليها. لازم تتعمل قبل getToken،
   /// وإلا أندرويد 8+ بيرمي الإشعار من غير ما يظهر.
+  /// قناة جديدة (v2) عشان أندرويد بيتجاهل تغيير النغمة على قناة موجودة أصلاً.
+  /// القناة القديمة mahamm_default بتفضل موجودة على الأجهزة ومش بنستخدمها.
   static const channel = AndroidNotificationChannel(
-    'mahamm_default',
+    'mahamm_default_v2',
     'إشعارات مهامّ',
     description: 'تنبيهات المهام والتكليفات وتغيير الحالة',
     importance: Importance.high,
+    playSound: true,
+    sound: RawResourceAndroidNotificationSound('notification_sound'),
   );
 
   static final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
 
   static Future<void> _initLocal() async {
     const settings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      android: AndroidInitializationSettings('@drawable/ic_notif'),
     );
     await _local.initialize(settings);
     final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -55,7 +59,10 @@ class Push {
           channelDescription: channel.description,
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
+          icon: '@drawable/ic_notif',
+          largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+          playSound: true,
+          sound: const RawResourceAndroidNotificationSound('notification_sound'),
         ),
       ),
     );

@@ -164,6 +164,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   onLongPress: state.canManage ? () => _editList(l) : null,
                                   child: _ListCard(
                                   list: l,
+                                  onMenu: state.canManage ? () => _listMenu(l) : null,
                                   onTap: () async {
                                     await Navigator.of(context).push(MaterialPageRoute(
                                         builder: (_) => ListDetailScreen(list: l, project: widget.project)));
@@ -183,6 +184,79 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _listMenu(TaskListModel l) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(color: AppColors.stroke, borderRadius: BorderRadius.circular(4)),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: AppText.h3.copyWith(fontSize: 15.5, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 10),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.edit_outlined, color: AppColors.text),
+                title: Text('تعديل بيانات الليستة', style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+                onTap: () => Navigator.of(ctx).pop('edit'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.delete_outline_rounded, color: AppColors.rose),
+                title: Text('حذف الليستة',
+                    style: AppText.body.copyWith(color: AppColors.rose, fontWeight: FontWeight.w700)),
+                onTap: () => Navigator.of(ctx).pop('delete'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'edit') {
+      await _editList(l);
+      return;
+    }
+    final appState = context.read<AppState>();
+    final ok = await confirmDelete(
+      context,
+      title: 'حذف «${l.title}»؟',
+      message: 'الليست وكل التاسكات اللي جواها هتتشال من المشروع، وبروجرس المشروع هيتحسب من جديد. تقدر ترجعها من «تراجع» لمدة ٥ ثواني.',
+    );
+    if (!ok) return;
+    try {
+      await Api.deleteList(l.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('مقدرتش أحذف الليستة.'), duration: Duration(seconds: 2)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _lists.removeWhere((x) => x.id == l.id));
+    showDeletedSnack(context, label: l.title, onUndo: () async {
+      await Api.restoreList(l.id);
+      await _load(fresh: true);
+      await appState.loadMyTasks(fresh: true);
+    });
+    await appState.loadMyTasks(fresh: true);
+    await _load(fresh: true);
   }
 
   Future<void> _editList(TaskListModel l) async {
@@ -354,7 +428,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 class _ListCard extends StatelessWidget {
   final TaskListModel list;
   final VoidCallback onTap;
-  const _ListCard({required this.list, required this.onTap});
+  final VoidCallback? onMenu;
+  const _ListCard({required this.list, required this.onTap, this.onMenu});
 
   @override
   Widget build(BuildContext context) {
@@ -425,6 +500,13 @@ class _ListCard extends StatelessWidget {
               ],
             ),
           ),
+          if (onMenu != null)
+            IconButton(
+              tooltip: 'خيارات الليستة',
+              visualDensity: VisualDensity.compact,
+              onPressed: onMenu,
+              icon: const Icon(Icons.more_vert_rounded, size: 18, color: AppColors.textFaint),
+            ),
         ],
       ),
     );

@@ -76,6 +76,34 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     context.read<AppState>().loadMyTasks(fresh: true);
   }
 
+  /// حذف الليستة من جواها (مع تأكيد وتراجع) — بتشيل تاسكاتها من حساب البروجرس.
+  Future<void> _deleteList() async {
+    final appState = context.read<AppState>();
+    final ok = await confirmDelete(
+      context,
+      title: 'حذف «${widget.list.title}»؟',
+      message: 'الليست وكل التاسكات اللي جواها هتتشال من المشروع، وبروجرس المشروع هيتحسب من جديد. تقدر ترجعها من «تراجع» لمدة ٥ ثواني.',
+    );
+    if (!ok) return;
+    try {
+      await Api.deleteList(widget.list.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('مقدرتش أحذف الليستة.'), duration: Duration(seconds: 2)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    showDeletedSnack(context, label: widget.list.title, onUndo: () async {
+      await Api.restoreList(widget.list.id);
+      await appState.loadMyTasks(fresh: true);
+    });
+    await appState.loadMyTasks(fresh: true);
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
+
   int get _done => _tasks.where((t) => t.status == TaskStatus.done).length;
   int get _percent => _tasks.isEmpty ? 0 : ((_done * 100) / _tasks.length).round();
 
@@ -166,6 +194,30 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                             isList: true,
                           ),
                         )),
+                      ),
+                    if (state.canManage)
+                      PopupMenuButton<String>(
+                        tooltip: 'خيارات الليستة',
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        offset: const Offset(0, 36),
+                        icon: const Icon(Icons.more_vert_rounded, size: 20, color: AppColors.textDim),
+                        onSelected: (v) {
+                          if (v == 'delete') _deleteList();
+                        },
+                        itemBuilder: (ctx) => [
+                          PopupMenuItem<String>(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.rose),
+                                const SizedBox(width: 10),
+                                Text('حذف الليستة',
+                                    style: AppText.body.copyWith(color: AppColors.rose, fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                   ],
                 ),
