@@ -708,9 +708,7 @@ class _ListCard extends StatelessWidget {
   Widget _stripCard() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.stroke),
         boxShadow: [
           BoxShadow(
             color: AppColors.text.withValues(alpha: 0.06),
@@ -719,13 +717,12 @@ class _ListCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: onTap,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Material(
+          color: Colors.white,
+          child: InkWell(
+            onTap: onTap,
             child: Stack(
               children: [
                 PositionedDirectional(
@@ -737,6 +734,17 @@ class _ListCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
                   child: _content(badge: _badge(size: 38, iconSize: 19)),
+                ),
+                // البوردر فوق الشريط عشان حرف الكارت يفضل متعرّف في كل الحالات
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppColors.stroke),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

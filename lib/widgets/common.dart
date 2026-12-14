@@ -340,16 +340,23 @@ class SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12, top: 6),
       child: Row(
         children: [
-          Container(
-            width: 4,
-            height: 18,
-            decoration: BoxDecoration(
-              gradient: AppGradients.cool,
-              borderRadius: BorderRadius.circular(4),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                Flexible(child: Text(title, style: AppText.h3, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                const SizedBox(width: 7),
+                Container(
+                  width: 4,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    gradient: AppGradients.cool,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(child: Text(title, style: AppText.h3)),
           if (trailing != null) trailing!,
           if (action != null)
             TextButton(
