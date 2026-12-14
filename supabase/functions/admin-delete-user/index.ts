@@ -51,9 +51,9 @@ Deno.serve(async (req) => {
   const probeErrors: string[] = [];
   for (const k of candidates) {
     const c = createClient(url, k, { auth: { persistSession: false } });
-    const probe = await c.from('profiles').select('id', { count: 'exact', head: true });
+    const probe = await c.from('profiles').select('id').limit(1);
     if (!probe.error) { admin = c; break; }
-    probeErrors.push(probe.error.message);
+    probeErrors.push(String(probe.error.message || probe.error.code || probe.error.details || 'unknown'));
   }
   if (!admin) {
     return json({ error: 'no_service_key_working', tried: candidates.length, reasons: probeErrors }, 500);
