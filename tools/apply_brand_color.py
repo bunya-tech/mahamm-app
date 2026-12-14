@@ -68,7 +68,10 @@ def build(c1, c2, out_dir):
     made = []
 
     def save(img, path):
-        full = os.path.join(out_dir, path)
+        if path.startswith('../'):
+            full = os.path.normpath(os.path.join(ROOT, path[3:]))
+        else:
+            full = os.path.join(out_dir, path)
         os.makedirs(os.path.dirname(full), exist_ok=True)
         img.save(full)
         made.append(path)
