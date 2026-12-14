@@ -28,34 +28,45 @@ Deno.serve(async (req) => {
     }
     return '';
   };
-  let serviceKey = pick('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY', 'SERVICE_ROLE_KEY');
-  if (!serviceKey) {
-    const raw = Deno.env.get('SUPABASE_SECRET_KEYS') || '';
-    if (raw) {
-      try {
-        const o = JSON.parse(raw) as Record<string, string>;
-        serviceKey = o.default || Object.values(o)[0] || '';
-      } catch (_) { /* ignore */ }
-    }
-  }
-  if (!serviceKey) {
-    return json({ error: 'no_service_key', envs: ['SUPABASE_SERVICE_ROLE_KEY','SUPABASE_SECRET_KEY','SUPABASE_SECRET_KEYS','SERVICE_ROLE_KEY'].map(n=>[n, (Deno.env.get(n)||'').length]) }, 500);
+  // بنجرّب كل المفاتيح المحتملة ونستخدم أول واحد فعلاً بيتخطى الـ RLS.
+  // (الغلطة القديمة: كنا بناخد أول مفتاح شكله صح، وطلع anon فحصل permission denied على profiles)
+  const candidates: string[] = [];
+  const push = (v?: string) => { const k = (v || '').trim(); if (k.length > 20 && !candidates.includes(k)) candidates.push(k); };
+  push(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'));
+  push(Deno.env.get('SUPABASE_SECRET_KEY'));
+  push(Deno.env.get('SERVICE_ROLE_KEY'));
+  const rawKeys = Deno.env.get('SUPABASE_SECRET_KEYS') || '';
+  if (rawKeys) {
+    try {
+      const o = JSON.parse(rawKeys) as Record<string, string>;
+      for (const v of Object.values(o)) push(v);
+    } catch (_) { /* ignore */ }
   }
 
   const authHeader = req.headers.get('Authorization') ?? '';
   if (!authHeader.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
+  const callerToken = authHeader.replace('Bearer ', '');
 
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
-
+  let admin: any = null;
+  const probeErrors: string[] = [];
+  for (const k of candidates) {
+    const c = createClient(url, k, { auth: { persistSession: false } });
+    const probe = await c.from('profiles').select('id', { count: 'exact', head: true });
+    if (!probe.error) { admin = c; break; }
+    probeErrors.push(probe.error.message);
+  }
+  if (!admin) {
+    return json({ error: 'no_service_key_working', tried: candidates.length, reasons: probeErrors }, 500);
+  }
   // 1) نتأكد مين اللي بيطلب
-  const { data: userData, error: userErr } = await admin.auth.getUser(authHeader.replace('Bearer ', ''));
+  const { data: userData, error: userErr } = await admin.auth.getUser(callerToken);
   if (userErr || !userData?.user) return json({ error: 'unauthorized' }, 401);
   const callerId = userData.user.id;
 
   const { data: caller, error: callerErr } = await admin
     .from('profiles').select('id, role, full_name').eq('id', callerId).maybeSingle();
   if (callerErr) return json({ error: 'caller_lookup_failed', detail: callerErr.message }, 500);
-  if (!caller) return json({ error: 'caller_not_found', serviceKeyPresent: serviceKey.length > 0 }, 403);
+  if (!caller) return json({ error: 'caller_not_found' }, 403);
   if (caller.role !== 'admin') return json({ error: 'forbidden', role: caller.role }, 403);
 
   // 2) الهدف
