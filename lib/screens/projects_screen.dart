@@ -162,7 +162,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       ),
     );
     if (saved == true && mounted) {
-      await context.read<AppState>().loadProjects();
+      await context.read<AppState>().loadProjects(fresh: true);
     }
   }
 
@@ -202,11 +202,13 @@ class _ProjectCard extends StatelessWidget {
     return GlassCard(
       padding: const EdgeInsets.all(18),
       radius: 28,
+      color: const Color(0xFF16A34A),
+      border: Border.all(color: const Color(0xFF15803D), width: 1),
       onTap: () async {
         await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => ProjectDetailScreen(project: project)),
         );
-        if (context.mounted) await context.read<AppState>().loadProjects();
+        if (context.mounted) await context.read<AppState>().loadProjects(fresh: true);
       },
       child: Row(
         children: [
@@ -214,34 +216,44 @@ class _ProjectCard extends StatelessWidget {
             value: project.percent / 100,
             size: 66,
             stroke: 7,
+            gradient: const LinearGradient(colors: [Color(0xFF15803D), Color(0xFF15803D)]),
+            track: const Color(0x4DFFFFFF),
             center: Text('${project.percent}%',
-                style: AppText.caption.copyWith(color: AppColors.text, fontWeight: FontWeight.w700)),
+                style: AppText.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(project.name, style: AppText.h3, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(project.name,
+                    style: AppText.h3.copyWith(color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
                 if (project.description.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(project.description,
-                      maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.bodyDim.copyWith(fontSize: 12.5)),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.bodyDim.copyWith(fontSize: 12.5, color: const Color(0xE6FFFFFF))),
                 ],
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    StatusChip(
-                      label: '${project.doneTasks}/${project.totalTasks} تاسك',
-                      color: AppColors.blue,
-                      compact: true,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0x2EFFFFFF),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0x4DFFFFFF)),
+                      ),
+                      child: Text('${project.doneTasks}/${project.totalTasks} تاسك',
+                          style: AppText.caption.copyWith(color: Colors.white, fontSize: 11.5)),
                     ),
                     const Spacer(),
                     if (onEdit != null || onDelete != null)
                       PopupMenuButton<String>(
                         tooltip: 'خيارات المشروع',
                         padding: EdgeInsets.zero,
-                        icon: const Icon(Icons.more_horiz_rounded, size: 20, color: AppColors.textDim),
+                        icon: const Icon(Icons.more_horiz_rounded, size: 20, color: Colors.white),
                         onSelected: (v) {
                           if (v == 'edit') onEdit?.call();
                           if (v == 'delete') onDelete?.call();
@@ -251,7 +263,7 @@ class _ProjectCard extends StatelessWidget {
                           PopupMenuItem<String>(value: 'delete', child: Text('حذف المشروع')),
                         ],
                       ),
-                    const Icon(Icons.arrow_back_ios_new_rounded, size: 13, color: AppColors.textFaint),
+                    const Icon(Icons.arrow_back_ios_new_rounded, size: 13, color: Color(0xB3FFFFFF)),
                   ],
                 ),
               ],
