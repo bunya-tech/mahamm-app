@@ -9,8 +9,7 @@ import '../utils/time_ar.dart';
 import '../widgets/common.dart';
 import '../widgets/premium_task_card.dart';
 import '../widgets/delete.dart';
-import '../widgets/quick_actions.dart';
-import '../widgets/task_edit_sheet.dart';
+import '../widgets/task_actions_menu.dart';
 import '../widgets/skeleton.dart';
 import 'task_detail_screen.dart';
 import 'visibility_screen.dart';
@@ -628,22 +627,7 @@ class _ListTaskCard extends StatelessWidget {
         );
         onChanged();
       },
-      actions: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (state.canEdit)
-            IconButton(
-              tooltip: 'تعديل التاسك',
-              visualDensity: VisualDensity.compact,
-              onPressed: () async {
-                final saved = await showTaskEditSheet(context, task);
-                if (saved) onChanged();
-              },
-              icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.textDim),
-            ),
-          TaskQuickActions(task: task, onChanged: onChanged),
-        ],
-      ),
+      actions: TaskCardMenu(task: task, onChanged: onChanged, canEdit: state.canEdit),
     );
   }
 }
