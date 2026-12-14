@@ -1,11 +1,7 @@
 
-import 'dart:io' show File;
-import 'dart:typed_data';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
-import 'package:record/record.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -16,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/api.dart';
 import '../services/cache.dart';
+import '../services/recorder_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
@@ -39,9 +36,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   String? _error;
   bool _busy = false;
   final _noteController = TextEditingController();
-  final AudioRecorder _recorder = AudioRecorder();
+  final RecorderService _recorder = RecorderService();
   bool _recording = false;
-  DateTime? _recordStart;
+  Timer? _recordTicker;
 
   @override
   void initState() {
@@ -51,6 +48,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
   @override
   void dispose() {
+    _recordTicker?.cancel();
+    _recorder.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -110,41 +109,55 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     }
   }
 
+  void _toast(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      duration: const Duration(seconds: 4),
+      dismissDirection: DismissDirection.horizontal,
+      content: Text(text),
+    ));
+  }
+
   Future<void> _toggleRecord() async {
-    if (_recording) {
-      final path = await _recorder.stop();
-      final seconds = _recordStart == null ? null : DateTime.now().difference(_recordStart!).inSeconds;
+    if (_busy) return;
+    if (_recorder.isRecording) {
       setState(() => _recording = false);
-      if (path == null) return;
+      _recordTicker?.cancel();
       setState(() => _busy = true);
       try {
-        Uint8List bytes;
-        if (kIsWeb) {
-          bytes = (await http.get(Uri.parse(path))).bodyBytes;
-        } else {
-          bytes = await File(path).readAsBytes();
-        }
-        await Api.addMediaNote(taskId: _task!.id, kind: NoteKind.audio, bytes: bytes, extension: 'm4a', durationSeconds: seconds);
+        final bytes = await _recorder.stop();
+        await Api.addMediaNote(
+          taskId: _task!.id,
+          kind: NoteKind.audio,
+          bytes: bytes,
+          extension: 'm4a',
+          durationSeconds: _recorder.lastSeconds,
+        );
         await _load();
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, content: Text('مقدرتش أرفع التسجيل.')));
-        }
+      } on RecorderFailure catch (e) {
+        _toast(e.message);
+      } catch (_) {
+        _toast('مقدرتش أرفع التسجيل. جرّب تاني.');
       } finally {
         if (mounted) setState(() => _busy = false);
       }
       return;
     }
-    if (!await _recorder.hasPermission()) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, content: Text('التطبيق محتاج إذن المايك.')));
-      }
+    try {
+      await _recorder.start();
+    } on RecorderFailure catch (e) {
+      _toast(e.message);
+      return;
+    } catch (_) {
+      _toast('مش قادر أبدأ التسجيل. جرّب تاني.');
       return;
     }
-    await _recorder.start(const RecordConfig(), path: 'note_${DateTime.now().millisecondsSinceEpoch}.m4a');
-    setState(() {
-      _recording = true;
-      _recordStart = DateTime.now();
+    if (!mounted) return;
+    setState(() => _recording = true);
+    _recordTicker?.cancel();
+    _recordTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !_recorder.isRecording) return;
+      if (_recorder.tooLong) _toggleRecord();
     });
   }
 

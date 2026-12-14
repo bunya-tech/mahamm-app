@@ -1,14 +1,10 @@
 import 'dart:async';
-import 'dart:io' show File;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
-import 'package:record/record.dart';
 
 import '../models/models.dart';
 import '../services/api.dart';
+import '../services/recorder_service.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
 import 'delete.dart';
@@ -75,7 +71,7 @@ class _TaskActionsSheet extends StatefulWidget {
 }
 
 class _TaskActionsSheetState extends State<_TaskActionsSheet> {
-  final AudioRecorder _recorder = AudioRecorder();
+  final RecorderService _recorder = RecorderService();
   bool _recording = false;
   bool _busy = false;
   bool _imagePickerOpen = false;
@@ -99,45 +95,44 @@ class _TaskActionsSheetState extends State<_TaskActionsSheet> {
 
   Future<void> _toggleRecord() async {
     if (_busy) return;
-    if (_recording) {
+    if (_recorder.isRecording) {
       _ticker?.cancel();
-      final path = await _recorder.stop();
-      final seconds = _start == null ? null : DateTime.now().difference(_start!).inSeconds;
       if (mounted) {
         setState(() {
           _recording = false;
           _start = null;
         });
       }
-      if (path == null) return;
       if (mounted) setState(() => _busy = true);
       try {
-        final bytes = kIsWeb
-            ? (await http.get(Uri.parse(path))).bodyBytes
-            : await File(path).readAsBytes();
+        final bytes = await _recorder.stop();
         await Api.addMediaNote(
           taskId: widget.task.id,
           kind: NoteKind.audio,
           bytes: bytes,
           extension: 'm4a',
-          durationSeconds: seconds,
+          durationSeconds: _recorder.lastSeconds,
         );
         widget.onChanged();
-        if (mounted) Navigator.of(context).pop();
         _toast('اتسجلت ملاحظة صوتية في التاسك');
+      } on RecorderFailure catch (e) {
+        _toast(e.message);
       } catch (_) {
-        _toast('مقدرتش أرفع التسجيل.');
+        _toast('مقدرتش أرفع التسجيل. جرّب تاني.');
       } finally {
         if (mounted) setState(() => _busy = false);
       }
       return;
     }
-    if (!await _recorder.hasPermission()) {
-      _toast('التطبيق محتاج إذن المايك.');
+    try {
+      await _recorder.start();
+    } on RecorderFailure catch (e) {
+      _toast(e.message);
+      return;
+    } catch (_) {
+      _toast('مش قادر أبدأ التسجيل. جرّب تاني.');
       return;
     }
-    await _recorder.start(const RecordConfig(),
-        path: 'note_${DateTime.now().millisecondsSinceEpoch}.m4a');
     if (!mounted) return;
     setState(() {
       _recording = true;
@@ -147,7 +142,9 @@ class _TaskActionsSheetState extends State<_TaskActionsSheet> {
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      setState(() => _seconds = DateTime.now().difference(_start ?? DateTime.now()).inSeconds);
+      setState(() => _seconds =
+          DateTime.now().difference(_start ?? DateTime.now()).inSeconds);
+      if (_recorder.isRecording && _recorder.tooLong) _toggleRecord();
     });
   }
 

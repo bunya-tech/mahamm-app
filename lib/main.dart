@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -25,6 +27,15 @@ const kSystemUiStyle = SystemUiOverlayStyle(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // أي استثناء مش متلقط (زي فشل صلاحية أو تسجيل صوت) يتسجل ويتجاهل،
+  // بدل ما يقفل التطبيق على وش المستخدم.
+  FlutterError.onError = (details) {
+    debugPrint('FlutterError: ${details.exceptionAsString()}');
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('Uncaught error: $error');
+    return true;
+  };
   await initializeDateFormatting('ar', null);
   await Cache.init();
   await Supabase.initialize(
