@@ -462,11 +462,19 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(color: AppColors.stroke),
                                   ),
+                                  constraints: const BoxConstraints(minWidth: 72),
                                   child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(info?.roleName ?? 'عضو',
+                                      Flexible(
+                                        child: Text(
+                                          info?.roleName ?? 'عضو',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                           style: AppText.caption.copyWith(
-                                              fontSize: 12, fontWeight: FontWeight.w700)),
+                                              fontSize: 12, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
                                       const SizedBox(width: 4),
                                       const Icon(Icons.expand_more_rounded, size: 16, color: AppColors.textDim),
                                     ],
