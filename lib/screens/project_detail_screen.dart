@@ -21,6 +21,8 @@ class ProjectDetailScreen extends StatefulWidget {
 class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   List<TaskListModel> _lists = [];
   List<Profile> _members = [];
+  Map<String, ProjectMember> _memberRoles = {};
+  List<AppRoleDef> _roles = [];
   bool _loading = true;
   String? _error;
 
@@ -44,11 +46,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         Api.projectMembers(widget.project.id),
       ]);
       final lists = res[0] as List<TaskListModel>;
-      final members = res[1] as List<Profile>;
+      final memberRows = res[1] as List<ProjectMember>;
       if (!mounted) return;
       setState(() {
         _lists = lists;
-        _members = members;
+        _members = memberRows.map((m) => m.profile).toList();
+        _memberRoles = {for (final m in memberRows) m.profile.id: m};
         _loading = false;
       });
       if (!fresh && hadCache) _load(fresh: true);
@@ -357,6 +360,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   Future<void> _manageMembers() async {
     final state = context.read<AppState>();
     if (state.users.isEmpty) await state.loadUsers();
+    if (_roles.isEmpty) _roles = await Api.roles();
     if (!mounted) return;
     await showModalBottomSheet(
       context: context,
@@ -364,61 +368,155 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       backgroundColor: const Color(0xFFFFFFFF),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(child: SheetHandle()),
-              const Text('أعضاء المشروع', style: AppText.h2),
-              const SizedBox(height: 6),
-              const Text('اللي تضيفه هنا يقدر يشوف المشروع وتاسكاته', style: AppText.caption),
-              const SizedBox(height: 14),
-              ...state.users.map((u) {
-                final isMember = _members.any((m) => m.id == u.id);
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: GlassCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    radius: 18,
-                    child: Row(
-                      children: [
-                        UserAvatar(name: u.fullName, size: 34),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+        builder: (ctx, setSheet) {
+          final memberIds = _members.map((m) => m.id).toSet();
+          final outsiders = state.users.where((u) => !memberIds.contains(u.id)).toList();
+          Future<void> refresh() async {
+            final rows = await Api.projectMembers(widget.project.id);
+            if (!ctx.mounted) return;
+            setSheet(() {
+              _members = rows.map((m) => m.profile).toList();
+              _memberRoles = {for (final m in rows) m.profile.id: m};
+            });
+          }
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: SheetHandle()),
+                  const Text('أعضاء المشروع', style: AppText.h2),
+                  const SizedBox(height: 4),
+                  const Text('الدور بيحدد كل واحد يقدر يعمل إيه — والمالك مايتشالش ولا يتغيّر دوره',
+                      style: AppText.caption),
+                  const SizedBox(height: 14),
+                  ..._members.map((u) {
+                    final info = _memberRoles[u.id];
+                    final isOwner = info?.roleKey == 'owner';
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: GlassCard(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        radius: 18,
+                        child: Row(
+                          children: [
+                            UserAvatar(name: u.fullName, size: 34),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(u.fullName, style: AppText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  Text(u.email, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                      style: AppText.caption.copyWith(fontSize: 11)),
+                                ],
+                              ),
+                            ),
+                            if (isOwner)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppColors.violet.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: AppColors.violet.withValues(alpha: 0.35)),
+                                ),
+                                child: Text('المالك',
+                                    style: AppText.caption.copyWith(
+                                        fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.violet)),
+                              )
+                            else ...[
+                              PopupMenuButton<String>(
+                                tooltip: 'تغيير الدور',
+                                color: Colors.white,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                onSelected: (key) async {
+                                  await Api.setMemberRole(widget.project.id, u.id, key);
+                                  await refresh();
+                                },
+                                itemBuilder: (c) => _roles
+                                    .where((r) => !r.isOwner)
+                                    .map((r) => PopupMenuItem<String>(
+                                          value: r.key,
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                info?.roleKey == r.key
+                                                    ? Icons.radio_button_checked_rounded
+                                                    : Icons.radio_button_unchecked_rounded,
+                                                size: 16,
+                                                color: AppColors.violet,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(r.name, style: AppText.body.copyWith(fontSize: 13.5)),
+                                            ],
+                                          ),
+                                        ))
+                                    .toList(),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.03),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(color: AppColors.stroke),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Text(info?.roleName ?? 'عضو',
+                                          style: AppText.caption.copyWith(
+                                              fontSize: 12, fontWeight: FontWeight.w700)),
+                                      const SizedBox(width: 4),
+                                      const Icon(Icons.expand_more_rounded, size: 16, color: AppColors.textDim),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'شيله من المشروع',
+                                onPressed: () async {
+                                  await ApiMembers.removeProjectMember(widget.project.id, u.id);
+                                  await refresh();
+                                },
+                                icon: const Icon(Icons.person_remove_outlined, size: 18, color: AppColors.rose),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                  if (outsiders.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    const Text('ضيف حد للمشروع', style: AppText.h3),
+                    const SizedBox(height: 8),
+                    ...outsiders.map((u) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
                             children: [
-                              Text(u.fullName, style: AppText.body),
-                              Text('${u.role.label} · ${u.email}',
-                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption),
+                              UserAvatar(name: u.fullName, size: 30),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text('${u.fullName} · ${u.email}',
+                                    maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption),
+                              ),
+                              TextButton(
+                                onPressed: () async {
+                                  await Api.addProjectMember(widget.project.id, u.id, AppRole.member);
+                                  await refresh();
+                                },
+                                child: const Text('إضافة'),
+                              ),
                             ],
                           ),
-                        ),
-                        Switch(
-                          value: isMember,
-                          activeThumbColor: AppColors.cyan,
-                          onChanged: (v) async {
-                            if (v) {
-                              await Api.addProjectMember(widget.project.id, u.id, AppRole.member);
-                            } else {
-                              await ApiMembers.removeProjectMember(widget.project.id, u.id);
-                            }
-                            final members = await Api.projectMembers(widget.project.id);
-                            if (ctx.mounted) {
-                              setSheet(() => _members = members);
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-            ],
-          ),
-        ),
+                        )),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
     if (mounted) _load();

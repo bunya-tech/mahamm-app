@@ -210,13 +210,35 @@ class Api {
         onConflict: 'project_id,user_id');
   }
 
-  static Future<List<Profile>> projectMembers(String projectId) async {
-    final rows = await client.from('project_members').select('user_id, profiles(*)').eq('project_id', projectId);
-    return rows
-        .map((e) => e['profiles'])
-        .whereType<Map<String, dynamic>>()
-        .map(Profile.fromJson)
-        .toList();
+  static Future<List<ProjectMember>> projectMembers(String projectId) async {
+    final rows = await client.from('project_members')
+        .select('user_id, role, role_id, profiles(*), app_roles(key, name)')
+        .eq('project_id', projectId);
+    return rows.map((e) {
+      final prof = Profile.fromJson((e['profiles'] as Map).cast<String, dynamic>());
+      final role = (e['app_roles'] as Map?)?.cast<String, dynamic>();
+      return ProjectMember(
+        profile: prof,
+        roleKey: (role?['key'] as String?) ?? (e['role'] as String? ?? 'member'),
+        roleName: (role?['name'] as String?) ?? (e['role'] as String? ?? 'عضو'),
+      );
+    }).toList();
+  }
+
+  /// الأدوار المتاحة (الأساسية + اللي الأدمن عملها).
+  static Future<List<AppRoleDef>> roles() async {
+    final rows = await client.from('app_roles').select('id, key, name, is_builtin, is_owner').order('is_builtin', ascending: false);
+    return rows.map((e) => AppRoleDef(
+          id: e['id'] as String,
+          key: e['key'] as String? ?? '',
+          name: e['name'] as String,
+          isBuiltin: e['is_builtin'] as bool? ?? false,
+          isOwner: e['is_owner'] as bool? ?? false,
+        )).toList();
+  }
+
+  static Future<void> setMemberRole(String projectId, String userId, String roleKey) async {
+    await client.from('project_members').update({'role': roleKey, 'role_id': null}).eq('project_id', projectId).eq('user_id', userId);
   }
 
   // ---------- lists ----------

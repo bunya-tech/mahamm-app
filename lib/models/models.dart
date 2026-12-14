@@ -333,3 +333,28 @@ class AppNotification {
         createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ?? DateTime.now(),
       );
 }
+
+
+/// عضو مشروع مع دوره (الدور بقى كيان حقيقي في app_roles).
+class ProjectMember {
+  final Profile profile;
+  final String roleKey;
+  final String roleName;
+  const ProjectMember({required this.profile, required this.roleKey, required this.roleName});
+}
+
+/// تعريف دور: أساسي أو مخصص عمله الأدمن.
+class AppRoleDef {
+  final String id;
+  final String key;
+  final String name;
+  final bool isBuiltin;
+  final bool isOwner;
+  const AppRoleDef({
+    required this.id,
+    required this.key,
+    required this.name,
+    required this.isBuiltin,
+    required this.isOwner,
+  });
+}
