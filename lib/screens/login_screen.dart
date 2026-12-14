@@ -45,21 +45,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _quickAdmin() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await context.read<AppState>().quickAdminSignIn();
-    } catch (e) {
-      final st = context.read<AppState>();
-      setState(() => _error = (st.lastError ?? e.toString()).replaceFirst('ApiException: ', ''));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -203,17 +188,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             icon: Icons.login_rounded,
                             loading: _busy,
                             onTap: _busy ? null : _submit,
-                          ),
-                          const SizedBox(height: 6),
-                          TextButton.icon(
-                            onPressed: _busy ? null : _quickAdmin,
-                            icon: const Icon(Icons.bolt_rounded, size: 16, color: AppColors.violet),
-                            label: const Text('دخول سريع كأدمن',
-                                style: TextStyle(
-                                    fontFamily: 'IBM Plex Sans Arabic',
-                                    fontSize: 12.5,
-                                    color: AppColors.violet,
-                                    fontWeight: FontWeight.w600)),
                           ),
                         ],
                       ),
