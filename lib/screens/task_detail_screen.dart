@@ -148,7 +148,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
   Future<void> _addImage() async {
     final picker = ImagePicker();
-    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 72, maxWidth: 1600);
     if (file == null) return;
     setState(() => _busy = true);
     try {
@@ -158,6 +158,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         kind: NoteKind.image,
         bytes: bytes,
         extension: 'jpg',
+        body: file.name,
       );
       await _load();
     } catch (e) {
