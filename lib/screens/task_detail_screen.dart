@@ -229,7 +229,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 gradient: const LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: [Color(0x262E9E6B), Color(0x0A2E9E6B)],
+                  colors: [Color(0xFFF3F4F6), Color(0xFFFFFFFF)],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

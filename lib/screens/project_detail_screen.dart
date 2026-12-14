@@ -101,7 +101,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         gradient: const LinearGradient(
                           begin: Alignment.topRight,
                           end: Alignment.bottomLeft,
-                          colors: [Color(0x2A2E9E6B), Color(0x143FB98A)],
+                          colors: [Color(0xFFF3F4F6), Color(0xFFF3F4F6)],
                         ),
                         child: Row(
                           children: [

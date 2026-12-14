@@ -231,7 +231,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                           radius: 24,
                           padding: const EdgeInsets.all(16),
                           gradient: const LinearGradient(
-                            colors: [Color(0x263FB98A), Color(0x0A2E9E6B)],
+                            colors: [Color(0x263FB98A), Color(0xFFFFFFFF)],
                           ),
                           child: Row(
                             children: [
@@ -541,7 +541,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                             label: Text(s.shortLabel, style: const TextStyle(fontFamily: 'Cairo', fontSize: 12.5)),
                             selected: status == s,
                             onSelected: (_) => setSheet(() => status = s),
-                            selectedColor: AppColors.violet.withValues(alpha: 0.35),
+                            selectedColor: const Color(0x2616A34A),
                             backgroundColor: Colors.black.withValues(alpha: 0.04),
                             side: const BorderSide(color: AppColors.stroke),
                           ))

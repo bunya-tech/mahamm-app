@@ -1,54 +1,53 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const bgTop = Color(0xFFF6FBF7);
+  static const bgTop = Color(0xFFFFFFFF);
   static const bgMid = Color(0xFFFFFFFF);
-  static const bgBottom = Color(0xFFEDF7F1);
+  static const bgBottom = Color(0xFFF9FAFB);
   static const bgDeep = Color(0xFFFFFFFF);
-  static const shadow = Color(0x1A0E3B2A);
+  static const shadow = Color(0x14000000);
   static const surface = Color(0xFFFFFFFF);
-  static const glass = Color(0x0F2E9E6B);
-  static const glassStrong = Color(0x1A2E9E6B);
-  static const stroke = Color(0x1F123D2B);
-  static const violet = Color(0xFF2E9E6B);
-  static const blue = Color(0xFF3FB98A);
-  static const cyan = Color(0xFF2FB08A);
-  static const mint = Color(0xFF1F8F63);
-  static const amber = Color(0xFFD98916);
-  static const rose = Color(0xFFE05570);
-  static const text = Color(0xFF10231A);
-  static const textDim = Color(0xFF5C7268);
-  static const textFaint = Color(0xFF8FA39A);
+  static const glass = Color(0xFFF9FAFB);
+  static const glassStrong = Color(0xFFF3F4F6);
+  static const stroke = Color(0xFFE5E7EB);
+  static const violet = Color(0xFF16A34A);
+  static const blue = Color(0xFF0E9F6E);
+  static const cyan = Color(0xFF0E9F6E);
+  static const mint = Color(0xFF15803D);
+  static const amber = Color(0xFFD97706);
+  static const rose = Color(0xFFDC2626);
+  static const text = Color(0xFF111827);
+  static const textDim = Color(0xFF4B5563);
+  static const textFaint = Color(0xFF9CA3AF);
 }
 
 class AppGradients {
   static const background = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [AppColors.bgTop, AppColors.bgMid, AppColors.bgBottom, AppColors.bgDeep],
+    colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFF9FAFB), Color(0xFFFFFFFF)],
     stops: [0.0, 0.42, 0.78, 1.0],
   );
   static const card = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFFFFFFFF), Color(0xFFF7FCF9), Color(0xFFF2FAF5)],
-    stops: [0.0, 0.55, 1.0],
+    colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
   );
   static const hero = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0x332E9E6B), Color(0x1F3FB98A), Color(0x0AFFFFFF)],
+    colors: [Color(0xFFF3F4F6), Color(0xFFF9FAFB)],
   );
   static const primary = LinearGradient(
-    colors: [Color(0xFF2E9E6B), Color(0xFF48C495)],
+    colors: [Color(0xFF16A34A), Color(0xFF16A34A)],
   );
   static const cool = LinearGradient(
-    colors: [Color(0xFF35B98C), Color(0xFF6FD3A6)],
+    colors: [Color(0xFF16A34A), Color(0xFF0E9F6E)],
   );
   static const glass = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFFFFFFFF), Color(0xFFF5FBF7)],
+    colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
   );
 }
 
@@ -83,7 +82,7 @@ class AppTheme {
         iconTheme: IconThemeData(color: AppColors.text),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF14372A),
+        backgroundColor: const Color(0xFF111827),
         contentTextStyle: const TextStyle(fontFamily: 'Cairo', color: Colors.white),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
@@ -96,7 +95,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFFF3F9F5),
+        fillColor: const Color(0xFFFFFFFF),
         hintStyle: const TextStyle(fontFamily: 'Cairo', color: AppColors.textFaint, fontSize: 14),
         labelStyle: const TextStyle(fontFamily: 'Cairo', color: AppColors.textDim, fontSize: 14),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),

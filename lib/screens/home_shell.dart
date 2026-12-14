@@ -94,7 +94,7 @@ class _GlassNavBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: AppColors.stroke),
           boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 10)),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 24, offset: const Offset(0, 10)),
           ],
         ),
         child: Row(
@@ -112,7 +112,7 @@ class _GlassNavBar extends StatelessWidget {
                     gradient: AppGradients.primary,
                     shape: BoxShape.circle,
                     boxShadow: [
-                      BoxShadow(color: AppColors.violet.withValues(alpha: 0.45), blurRadius: 14),
+                      BoxShadow(color: const Color(0x3316A34A), blurRadius: 14),
                     ],
                   ),
                   child: const Icon(Icons.mic_rounded, color: Colors.white, size: 20),
@@ -130,7 +130,7 @@ class _GlassNavBar extends StatelessWidget {
                       gradient: i == index ? AppGradients.primary : null,
                       borderRadius: BorderRadius.circular(22),
                       boxShadow: i == index
-                          ? [BoxShadow(color: AppColors.violet.withValues(alpha: 0.45), blurRadius: 18)]
+                          ? [BoxShadow(color: const Color(0x3316A34A), blurRadius: 18)]
                           : null,
                     ),
                     child: Column(
