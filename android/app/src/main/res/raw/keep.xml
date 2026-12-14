@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- النغمة والأيقونة بيتم استخدامهم بالاسم من الكود (مش من XML)، فبنمنع
+     أي تقليم موارد إنه يشيلهم من الـAPK. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/notification_sound,@drawable/ic_notif" />
