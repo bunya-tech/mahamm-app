@@ -34,6 +34,7 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
   late final TextEditingController _title = TextEditingController(text: widget.task.title);
   late final TextEditingController _desc = TextEditingController(text: widget.task.description);
   late TaskStatus _status = widget.task.status;
+  late TaskPriority _priority = widget.task.priority;
   late String? _assignee = widget.task.assigneeId;
   bool _saving = false;
   String? _err;
@@ -44,6 +45,13 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
     _desc.dispose();
     super.dispose();
   }
+
+  Color _prioColor(TaskPriority p) => switch (p) {
+        TaskPriority.urgent => AppColors.rose,
+        TaskPriority.high => AppColors.amber,
+        TaskPriority.low => AppColors.textFaint,
+        TaskPriority.medium => AppColors.cyan,
+      };
 
   Future<void> _save() async {
     final t = _title.text.trim();
@@ -60,6 +68,7 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
         'title': t,
         'description': _desc.text.trim(),
         'status': _status.code,
+        'priority': _priority.code,
         'assignee_id': _assignee,
       });
       if (!mounted) return;
@@ -156,6 +165,37 @@ class _TaskEditSheetState extends State<_TaskEditSheet> {
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text('الأهمية', style: AppText.label),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final pr in TaskPriority.values)
+                    GestureDetector(
+                      onTap: () => setState(() => _priority = pr),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: _priority == pr ? _prioColor(pr).withValues(alpha: 0.14) : Colors.white,
+                          borderRadius: BorderRadius.circular(100),
+                          border: Border.all(
+                            color: _priority == pr ? _prioColor(pr) : AppColors.stroke,
+                            width: _priority == pr ? 1.6 : 1,
+                          ),
+                        ),
+                        child: Text(
+                          pr.label,
+                          style: AppText.label.copyWith(
+                            color: _priority == pr ? _prioColor(pr) : AppColors.textDim,
+                            fontWeight: _priority == pr ? FontWeight.w800 : FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
