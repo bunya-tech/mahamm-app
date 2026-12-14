@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/time_ar.dart';
 import '../widgets/common.dart';
+import '../widgets/premium_task_card.dart';
 import '../widgets/delete.dart';
 import '../widgets/quick_actions.dart';
 import '../widgets/task_edit_sheet.dart';
@@ -616,113 +617,31 @@ class _ListTaskCard extends StatelessWidget {
   final VoidCallback onChanged;
   const _ListTaskCard({required this.task, required this.onChanged});
 
-  Color get _color => switch (task.status) {
-        TaskStatus.todo => AppColors.amber,
-        TaskStatus.inProgress => AppColors.cyan,
-        TaskStatus.done => AppColors.mint,
-        TaskStatus.issue => AppColors.rose,
-      };
-
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final last = task.updatedAt ?? task.createdAt;
-    return GlassCard(
-      padding: const EdgeInsets.all(14),
-      radius: 22,
-      color: _color.withValues(alpha: 0.04),
-      border: Border(
-        top: const BorderSide(color: AppColors.stroke),
-        bottom: const BorderSide(color: AppColors.stroke),
-        left: const BorderSide(color: AppColors.stroke),
-        right: BorderSide(color: _color, width: 4),
-      ),
+    return PremiumTaskCard(
+      task: task,
       onTap: () async {
         await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => TaskDetailScreen(taskId: task.id)),
         );
         onChanged();
       },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      actions: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              StatusChip(
-                label: task.status.shortLabel,
-                color: _color,
-                icon: TaskStatusStyle.icon(task.status),
-                compact: true,
-              ),
-              const Spacer(),
-              if (state.canEdit)
-                IconButton(
-                  tooltip: 'تعديل التاسك',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () async {
-                    final saved = await showTaskEditSheet(context, task);
-                    if (saved) onChanged();
-                  },
-                  icon: const Icon(Icons.edit_outlined, size: 19, color: AppColors.textDim),
-                ),
-              TaskQuickActions(task: task, onChanged: onChanged),
-            ],
-          ),
-          const SizedBox(height: 9),
-          Text(
-            task.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.h3.copyWith(fontSize: 15, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 9),
-          Row(
-            children: [
-              if (task.assigneeName != null && task.assigneeName!.isNotEmpty) ...[
-                UserAvatar(name: task.assigneeName!, size: 20),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    task.assigneeName!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption.copyWith(fontSize: 11.5),
-                  ),
-                ),
-              ] else
-                StatusChip(
-                  label: 'مش مسند',
-                  color: AppColors.rose,
-                  icon: Icons.person_off_outlined,
-                  compact: true,
-                ),
-              if (task.listTitle != null && task.listTitle!.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                Text('·', style: AppText.caption.copyWith(fontSize: 11)),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    task.listTitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption.copyWith(fontSize: 11.5),
-                  ),
-                ),
-              ],
-              const Spacer(),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Icon(Icons.history_rounded, size: 12, color: AppColors.textFaint),
-              const SizedBox(width: 4),
-              Text(
-                last == null ? 'آخر تحديث: —' : 'آخر تحديث: ${arRelative(last)}',
-                style: AppText.caption.copyWith(fontSize: 10.5, color: AppColors.textFaint),
-              ),
-            ],
-          ),
+          if (state.canEdit)
+            IconButton(
+              tooltip: 'تعديل التاسك',
+              visualDensity: VisualDensity.compact,
+              onPressed: () async {
+                final saved = await showTaskEditSheet(context, task);
+                if (saved) onChanged();
+              },
+              icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.textDim),
+            ),
+          TaskQuickActions(task: task, onChanged: onChanged),
         ],
       ),
     );

@@ -6,6 +6,7 @@ import '../services/api.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/premium_task_card.dart';
 import '../widgets/delete.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/task_edit_sheet.dart';
@@ -267,20 +268,6 @@ class TaskCard extends StatelessWidget {
   final bool showProject;
   const TaskCard({super.key, required this.task, this.showProject = false});
 
-  Color get _statusColor => switch (task.status) {
-        TaskStatus.todo => AppColors.amber,
-        TaskStatus.inProgress => AppColors.cyan,
-        TaskStatus.done => AppColors.mint,
-        TaskStatus.issue => AppColors.rose,
-      };
-
-  IconData get _statusIcon => switch (task.status) {
-        TaskStatus.todo => Icons.schedule_rounded,
-        TaskStatus.inProgress => Icons.play_circle_outline_rounded,
-        TaskStatus.done => Icons.check_circle_rounded,
-        TaskStatus.issue => Icons.report_problem_rounded,
-      };
-
   Future<void> _openMenu(BuildContext context, AppState state) async {
     if (!state.canEdit) return;
     await showItemActions(
@@ -314,17 +301,9 @@ class TaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final inFocus = state.focus.contains(task.id);
-    final dateFmt = DateFormat('d MMM', 'ar');
-    return GlassCard(
-      padding: const EdgeInsets.all(16),
-      radius: 24,
-      color: _statusColor.withValues(alpha: 0.04),
-      border: Border(
-        top: const BorderSide(color: AppColors.stroke),
-        bottom: const BorderSide(color: AppColors.stroke),
-        left: const BorderSide(color: AppColors.stroke),
-        right: BorderSide(color: _statusColor, width: 4),
-      ),
+    return PremiumTaskCard(
+      task: task,
+      showProject: showProject,
       onTap: () async {
         await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => TaskDetailScreen(taskId: task.id)),
@@ -333,110 +312,45 @@ class TaskCard extends StatelessWidget {
           await context.read<AppState>().loadMyTasks(fresh: true);
         }
       },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      actions: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: _statusColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(_statusIcon, size: 19, color: _statusColor),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      task.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.h3.copyWith(fontSize: 15.5, fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      [
-                        if (showProject && task.projectName != null) task.projectName!,
-                        if (task.listTitle != null) task.listTitle!,
-                      ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption,
-                    ),
-                  ],
+          GestureDetector(
+            onTap: () => state.toggleFocus(task.id),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                color: inFocus ? AppColors.cyan.withValues(alpha: 0.12) : Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: inFocus ? AppColors.cyan.withValues(alpha: 0.45) : AppColors.stroke,
                 ),
               ),
-              GestureDetector(
-                onTap: () => state.toggleFocus(task.id),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: inFocus ? AppColors.cyan.withValues(alpha: 0.12) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: inFocus ? AppColors.cyan.withValues(alpha: 0.45) : AppColors.stroke,
+              child: Row(
+                children: [
+                  Icon(
+                    inFocus ? Icons.bolt_rounded : Icons.bolt_outlined,
+                    size: 14,
+                    color: inFocus ? AppColors.cyan : AppColors.textFaint,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'النهاردة',
+                    style: AppText.caption.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: inFocus ? AppColors.cyan : AppColors.textFaint,
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        inFocus ? Icons.bolt_rounded : Icons.bolt_outlined,
-                        size: 14,
-                        color: inFocus ? AppColors.cyan : AppColors.textFaint,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'النهاردة',
-                        style: AppText.caption.copyWith(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: inFocus ? AppColors.cyan : AppColors.textFaint,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ),
-              IconButton(
-                tooltip: 'خيارات',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => _openMenu(context, state),
-                icon: const Icon(Icons.more_vert_rounded, size: 18, color: AppColors.textFaint),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              StatusChip(
-                label: task.status.shortLabel,
-                color: _statusColor,
-                icon: _statusIcon,
-                compact: true,
-              ),
-              const SizedBox(width: 8),
-              if (task.dueDate != null)
-                StatusChip(
-                  label: dateFmt.format(task.dueDate!),
-                  color: AppColors.blue,
-                  icon: Icons.event_rounded,
-                  compact: true,
-                ),
-              const Spacer(),
-              if (task.assigneeName != null && task.assigneeName!.isNotEmpty)
-                Row(
-                  children: [
-                    UserAvatar(name: task.assigneeName!, size: 24),
-                    const SizedBox(width: 6),
-                    Text(task.assigneeName!.split(' ').first, style: AppText.caption),
-                  ],
-                ),
-            ],
+          IconButton(
+            tooltip: 'خيارات',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _openMenu(context, state),
+            icon: const Icon(Icons.more_vert_rounded, size: 18, color: AppColors.textFaint),
           ),
         ],
       ),

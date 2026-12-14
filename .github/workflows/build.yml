@@ -62,6 +62,14 @@ jobs:
           channel: stable
       - run: flutter pub get
       - run: flutter build web --release --base-href /mahamm-app/
+      - name: version the js entry (GitHub Pages CDN caches main.dart.js)
+        run: |
+          V=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          cd build/web
+          cp main.dart.js "main-$V.dart.js"
+          sed -i "s#main\.dart\.js#main-$V.dart.js#g" flutter_bootstrap.js
+          if [ -f flutter_service_worker.js ]; then sed -i "s#main\.dart\.js#main-$V.dart.js#g" flutter_service_worker.js; fi
+          echo "entry: $(grep -o 'main-[0-9.]*\.dart\.js' flutter_bootstrap.js | head -1)"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
