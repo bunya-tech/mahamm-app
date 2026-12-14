@@ -437,7 +437,30 @@ class _ListCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       radius: 24,
       onTap: onTap,
-      child: Row(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [
+          Colors.white,
+          AppColors.violet.withValues(alpha: 0.055),
+        ],
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // أيقونة كبيرة باهتة في الخلفية — علامة مميزة للكارت من غير ما تشوّش النص
+          Positioned(
+            left: -26,
+            bottom: -30,
+            child: IgnorePointer(
+              child: Icon(
+                Icons.list_alt_rounded,
+                size: 112,
+                color: AppColors.violet.withValues(alpha: 0.07),
+              ),
+            ),
+          ),
+          Row(
         children: [
           Container(
             width: 44,
@@ -533,6 +556,8 @@ class _ListCard extends StatelessWidget {
               onPressed: onMenu,
               icon: const Icon(Icons.more_vert_rounded, size: 18, color: AppColors.textFaint),
             ),
+        ],
+          ),
         ],
       ),
     );
