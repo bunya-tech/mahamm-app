@@ -548,7 +548,7 @@ class _ListCard extends StatelessWidget {
         end: Alignment.bottomLeft,
         colors: [
           Colors.white,
-          AppColors.violet.withValues(alpha: 0.055),
+          AppColors.violet.withValues(alpha: 0.12),
         ],
       ),
       child: Stack(
@@ -561,8 +561,8 @@ class _ListCard extends StatelessWidget {
             child: IgnorePointer(
               child: Icon(
                 Icons.list_alt_rounded,
-                size: 112,
-                color: AppColors.violet.withValues(alpha: 0.07),
+                size: 122,
+                color: AppColors.violet.withValues(alpha: 0.11),
               ),
             ),
           ),
