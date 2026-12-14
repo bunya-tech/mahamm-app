@@ -1,7 +1,7 @@
 name: mahamm
 description: "مهامّ — إدارة المشاريع والتاسكات"
 publish_to: 'none'
-version: 1.3.8+33
+version: 1.3.9+34
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  lottie: ^3.1.2
   flutter_localizations:
     sdk: flutter
   intl: any
@@ -38,6 +39,7 @@ flutter:
   assets:
     - assets/
     - assets/brand/
+    - assets/brand/splash_lottie.json
   fonts:
     - family: IBM Plex Sans Arabic
       fonts:
