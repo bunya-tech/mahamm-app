@@ -18,8 +18,8 @@ class BrandMark extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(colors: [
-                AppColors.cyan.withValues(alpha: 0.28),
-                AppColors.violet.withValues(alpha: 0.14),
+                AppColors.violet.withValues(alpha: 0.22),
+                AppColors.violet.withValues(alpha: 0.08),
                 Colors.transparent,
               ]),
             ),
