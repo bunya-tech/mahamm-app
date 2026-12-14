@@ -539,132 +539,208 @@ class _ListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      padding: const EdgeInsets.all(16),
-      radius: 24,
-      onTap: onTap,
-      gradient: LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [
-          Colors.white,
-          AppColors.violet.withValues(alpha: 0.12),
-        ],
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // أيقونة كبيرة باهتة في الخلفية — علامة مميزة للكارت من غير ما تشوّش النص
+    final variant = AppConfig.listCardVariant;
+    return variant == 'strip' ? _stripCard() : _cornerCard();
+  }
+
+  /// المحتوى نفسه في الشكلين — العنوان، البروجرس، العدّاد، وزر الخيارات.
+  Widget _content({required Widget badge, bool faintWatermark = false}) {
+    return Stack(
+      children: [
+        if (faintWatermark)
           Positioned(
-            left: -26,
-            bottom: -30,
+            left: -34,
+            bottom: -38,
             child: IgnorePointer(
               child: Icon(
-                Icons.list_alt_rounded,
-                size: 122,
-                color: AppColors.violet.withValues(alpha: 0.11),
+                Icons.format_list_bulleted_rounded,
+                size: 140,
+                color: AppColors.violet.withValues(alpha: 0.14),
               ),
             ),
           ),
-          Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              gradient: AppGradients.cool,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [BoxShadow(color: AppColors.blue.withValues(alpha: 0.35), blurRadius: 16)],
-            ),
-            child: const Icon(Icons.list_alt_rounded, color: Colors.white, size: 21),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        list.title,
-                        textAlign: TextAlign.right,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.h3.copyWith(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          height: 1.35,
-                          letterSpacing: -0.2,
+        Row(
+          children: [
+            badge,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          list.title,
+                          textAlign: TextAlign.right,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.h3.copyWith(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            height: 1.35,
+                            letterSpacing: -0.2,
+                          ),
                         ),
                       ),
-                    ),
-                    if (list.isPrivate)
-                      const Padding(
-                        padding: EdgeInsets.only(right: 6),
-                        child: Icon(Icons.lock_outline_rounded, size: 14, color: AppColors.textFaint),
+                      if (list.isPrivate)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 6),
+                          child: Icon(Icons.lock_outline_rounded, size: 14, color: AppColors.textFaint),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(100),
+                    child: Container(
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(100),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(100),
-                  child: Container(
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.045),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: FractionallySizedBox(
-                      alignment: Alignment.centerRight,
-                      widthFactor: (list.percent.clamp(0, 100)) / 100,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: AppGradients.cool,
-                          borderRadius: BorderRadius.circular(100),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.cyan.withValues(alpha: 0.45),
-                              blurRadius: 12,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerRight,
+                        widthFactor: (list.percent.clamp(0, 100)) / 100,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: AppGradients.cool,
+                            borderRadius: BorderRadius.circular(100),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.cyan.withValues(alpha: 0.45),
+                                blurRadius: 12,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Text(
-                      '${list.doneTasks} من ${list.totalTasks} تاسكات',
-                      style: AppText.caption.copyWith(fontSize: 12.5, color: AppColors.textDim),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${list.percent}%',
-                      style: AppText.caption.copyWith(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textDim,
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Text(
+                        '${list.doneTasks} من ${list.totalTasks} تاسكات',
+                        style: AppText.caption.copyWith(fontSize: 12.5, color: AppColors.textDim),
                       ),
-                    ),
-                  ],
+                      const Spacer(),
+                      Text(
+                        '${list.percent}%',
+                        style: AppText.caption.copyWith(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textDim,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (onMenu != null)
+              IconButton(
+                tooltip: 'خيارات الليستة',
+                visualDensity: VisualDensity.compact,
+                onPressed: onMenu,
+                icon: const Icon(Icons.more_vert_rounded, size: 18, color: AppColors.textFaint),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _badge({double size = 44, double iconSize = 21}) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: AppColors.violet,
+        borderRadius: BorderRadius.circular(size * 0.36),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.violet.withValues(alpha: 0.28),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Icon(Icons.format_list_bulleted_rounded, color: Colors.white, size: iconSize),
+    );
+  }
+
+  /// (أ) كارت أبيض + جراديانت حقيقي في ركن الأيقونة، بيتلاشى على تلت الكارت.
+  Widget _cornerCard() {
+    return GlassCard(
+      padding: const EdgeInsets.all(16),
+      radius: 24,
+      onTap: onTap,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: AlignmentDirectional.centerEnd,
+                    radius: 1.15,
+                    stops: const [0.0, 0.34, 1.0],
+                    colors: [
+                      AppColors.violet.withValues(alpha: 0.22),
+                      AppColors.violet.withValues(alpha: 0.05),
+                      AppColors.violet.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          _content(badge: _badge()),
+        ],
+      ),
+    );
+  }
+
+  /// (ب) كارت أبيض نضيف + شريط لون قوي على الحرف، من غير أي ووترمارك.
+  Widget _stripCard() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.stroke),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.text.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Stack(
+              children: [
+                PositionedDirectional(
+                  top: 0,
+                  bottom: 0,
+                  start: 0,
+                  child: Container(width: 6, color: AppColors.violet),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+                  child: _content(badge: _badge(size: 38, iconSize: 19)),
                 ),
               ],
             ),
           ),
-          if (onMenu != null)
-            IconButton(
-              tooltip: 'خيارات الليستة',
-              visualDensity: VisualDensity.compact,
-              onPressed: onMenu,
-              icon: const Icon(Icons.more_vert_rounded, size: 18, color: AppColors.textFaint),
-            ),
-        ],
-          ),
-        ],
+        ),
       ),
     );
   }
