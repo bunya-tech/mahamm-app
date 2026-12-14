@@ -698,7 +698,7 @@ class _ListCard extends StatelessWidget {
               ),
             ),
           ),
-          _content(badge: _badge(), faintWatermark: true),
+          _content(badge: _badge()),
         ],
       ),
     );
@@ -732,7 +732,7 @@ class _ListCard extends StatelessWidget {
                   top: 0,
                   bottom: 0,
                   start: 0,
-                  child: Container(width: 6, color: AppColors.violet),
+                  child: Container(width: 10, color: AppColors.violet),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
