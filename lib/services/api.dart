@@ -217,7 +217,7 @@ class Api {
   }
 
   static Future<void> deleteProject(String id) async {
-    await client.rpc('delete_project', params: {'p_project_id': id});
+    await client.from('projects').delete().eq('id', id);
     _dropTaskCaches();
   }
 
