@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../models/models.dart';
 import '../theme/app_theme.dart';
 
 class GradientBackground extends StatelessWidget {
@@ -549,4 +550,22 @@ class SheetHandle extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// ألوان وأيقونات الحالة — مستخدمة في كل كروت التاسكات عشان الحالة تبان من بعيد.
+class TaskStatusStyle {
+  static Color color(TaskStatus s) => switch (s) {
+        TaskStatus.todo => AppColors.amber,
+        TaskStatus.inProgress => AppColors.cyan,
+        TaskStatus.done => AppColors.mint,
+        TaskStatus.issue => AppColors.rose,
+      };
+
+  static IconData icon(TaskStatus s) => switch (s) {
+        TaskStatus.todo => Icons.schedule_rounded,
+        TaskStatus.inProgress => Icons.play_circle_fill_rounded,
+        TaskStatus.done => Icons.check_circle_rounded,
+        TaskStatus.issue => Icons.report_problem_rounded,
+      };
 }

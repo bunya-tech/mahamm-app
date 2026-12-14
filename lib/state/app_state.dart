@@ -64,37 +64,44 @@ class AppState extends ChangeNotifier {
     Cache.setScope(Api.userId);
     Api.resetRequests();
 
-    // أول فتحة في العمر: موجة واحدة بس بدل ما نكرر نفس الطلبات
-    if (!Cache.has('profile:${Api.userId}')) {
-      await refreshAll();
-      Perf.mark('boot-cold', sw, requests: Api.requestCount, cached: false);
-      return;
+    // 1) عرض فوري من الكاش — صفر طلبات شبكة
+    _applyCache();
+
+    // 2) موجة واحدة بس على الشبكة.
+    // قبل كده كانت موجتين (كاش بضرب الشبكة لما الكاش ناقص + تحديث) = كل طلب مرتين.
+    await refreshAll();
+    Perf.mark('boot', sw, requests: Api.requestCount, cached: hydrated);
+  }
+
+  /// بيعرض آخر بيانات محفوظة على الجهاز من غير أي طلب شبكة.
+  void _applyCache() {
+    try {
+      final p = Cache.get('profile:${Api.userId}');
+      if (p is Map) {
+        profile = Profile.fromJson(Map<String, dynamic>.from(p));
+        hydrated = true;
+      }
+      final pr = Cache.get('projects');
+      if (pr is List) {
+        projects = pr.map((e) => Project.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+      }
+      final t = Cache.get('tasks:mine:${Api.userId}');
+      if (t is List) {
+        myTasks = t.map((e) => TaskItem.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+      }
+      final n = Cache.get('notifications:${Api.userId}');
+      if (n is List) {
+        notifications = n.map((e) => AppNotification.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+        unread = notifications.where((x) => !x.isRead).length;
+      }
+      final today = DateTime.now().toIso8601String().split('T').first;
+      final f = Cache.get('focus:${Api.userId}:$today');
+      if (f is List) focus = f.map((e) => '$e').toSet();
+    } catch (_) {}
+    if (hydrated) {
+      loading = false;
+      notifyListeners();
     }
-
-    // 1) كاش: الشاشة تتفتح فورًا ببيانات حقيقية
-    try {
-      profile = await Api.myProfile();
-      hydrated = true;
-    } catch (_) {}
-    try {
-      final res = await Future.wait([
-        Api.projects(),
-        Api.myTasks(),
-        Api.notifications(),
-        Api.todayFocus(),
-      ]);
-      projects = res[0] as List<Project>;
-      myTasks = res[1] as List<TaskItem>;
-      notifications = res[2] as List<AppNotification>;
-      focus = res[3] as Set<String>;
-      unread = notifications.where((n) => !n.isRead).length;
-    } catch (_) {}
-    loading = false;
-    notifyListeners();
-    Perf.mark('boot', sw, requests: Api.requestCount, cached: true);
-
-    // 2) تحديث في الخلفية
-    unawaited(refreshAll());
   }
 
   /// دخول سريع مؤقت للأدمن (زرار في شاشة الدخول).

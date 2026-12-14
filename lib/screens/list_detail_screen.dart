@@ -9,6 +9,7 @@ import '../utils/time_ar.dart';
 import '../widgets/common.dart';
 import '../widgets/delete.dart';
 import '../widgets/quick_actions.dart';
+import '../widgets/task_edit_sheet.dart';
 import '../widgets/skeleton.dart';
 import 'task_detail_screen.dart';
 import 'visibility_screen.dart';
@@ -624,10 +625,18 @@ class _ListTaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
     final last = task.updatedAt ?? task.createdAt;
     return GlassCard(
       padding: const EdgeInsets.all(14),
       radius: 22,
+      color: _color.withValues(alpha: 0.04),
+      border: Border(
+        top: const BorderSide(color: AppColors.stroke),
+        bottom: const BorderSide(color: AppColors.stroke),
+        left: const BorderSide(color: AppColors.stroke),
+        right: BorderSide(color: _color, width: 4),
+      ),
       onTap: () async {
         await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => TaskDetailScreen(taskId: task.id)),
@@ -639,8 +648,23 @@ class _ListTaskCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              StatusChip(label: task.status.shortLabel, color: _color, compact: true),
+              StatusChip(
+                label: task.status.shortLabel,
+                color: _color,
+                icon: TaskStatusStyle.icon(task.status),
+                compact: true,
+              ),
               const Spacer(),
+              if (state.canEdit)
+                IconButton(
+                  tooltip: 'تعديل التاسك',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () async {
+                    final saved = await showTaskEditSheet(context, task);
+                    if (saved) onChanged();
+                  },
+                  icon: const Icon(Icons.edit_outlined, size: 19, color: AppColors.textDim),
+                ),
               TaskQuickActions(task: task, onChanged: onChanged),
             ],
           ),
@@ -649,7 +673,7 @@ class _ListTaskCard extends StatelessWidget {
             task.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppText.h3.copyWith(fontSize: 14.5),
+            style: AppText.h3.copyWith(fontSize: 15, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 9),
           Row(

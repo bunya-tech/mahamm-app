@@ -11,6 +11,17 @@ import 'screens/root_gate.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 
+/// ستايل شريط الحالة وشريط التنقل: شفاف فوق خلفية بيضاء، أيقونات غامقة.
+const kSystemUiStyle = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.dark,
+  statusBarBrightness: Brightness.light,
+  systemNavigationBarColor: Colors.transparent,
+  systemNavigationBarDividerColor: Colors.transparent,
+  systemNavigationBarIconBrightness: Brightness.dark,
+  systemNavigationBarContrastEnforced: false,
+);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('ar', null);
@@ -26,6 +37,10 @@ Future<void> main() async {
     ),
   );
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // شريط النظام (تحت) فوق بعض الأجهزة كان بيطلع أسود عريض تحت الشريط السفلي.
+  // الحل: edge-to-edge + شريط شفاف + أيقونات غامقة، والخلفية البيضاء بتاعة التطبيق تبان تحته.
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(kSystemUiStyle);
   runApp(const MahammApp());
 }
 
@@ -47,9 +62,12 @@ class MahammApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        builder: (context, child) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: child ?? const SizedBox.shrink(),
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: kSystemUiStyle,
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
         home: const RootGate(),
       ),

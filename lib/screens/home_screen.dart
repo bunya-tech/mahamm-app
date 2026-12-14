@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/delete.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/task_edit_sheet.dart';
 import 'task_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -280,6 +281,35 @@ class TaskCard extends StatelessWidget {
         TaskStatus.issue => Icons.report_problem_rounded,
       };
 
+  Future<void> _openMenu(BuildContext context, AppState state) async {
+    if (!state.canEdit) return;
+    await showItemActions(
+      context,
+      label: task.title,
+      deleteMessage: 'التاسك هتتشال من الليست ومن قائمة مهامك، وملاحظاتها كمان. تقدر ترجعها من زرار «تراجع» لمدة ٥ ثواني.',
+      onDelete: () async {
+        await Api.deleteTask(task.id);
+        await state.loadMyTasks(fresh: true);
+      },
+      onUndo: () async {
+        await Api.restoreTask(task.id);
+        await state.loadMyTasks(fresh: true);
+      },
+      extra: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.edit_outlined, color: AppColors.text),
+          title: Text('تعديل', style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+          onTap: () async {
+            Navigator.of(context).pop();
+            final saved = await showTaskEditSheet(context, task);
+            if (saved) await state.loadMyTasks(fresh: true);
+          },
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -288,6 +318,13 @@ class TaskCard extends StatelessWidget {
     return GlassCard(
       padding: const EdgeInsets.all(16),
       radius: 24,
+      color: _statusColor.withValues(alpha: 0.04),
+      border: Border(
+        top: const BorderSide(color: AppColors.stroke),
+        bottom: const BorderSide(color: AppColors.stroke),
+        left: const BorderSide(color: AppColors.stroke),
+        right: BorderSide(color: _statusColor, width: 4),
+      ),
       onTap: () async {
         await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => TaskDetailScreen(taskId: task.id)),
@@ -319,7 +356,7 @@ class TaskCard extends StatelessWidget {
                       task.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.h3.copyWith(fontSize: 15),
+                      style: AppText.h3.copyWith(fontSize: 15.5, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 3),
                     Text(
@@ -335,6 +372,11 @@ class TaskCard extends StatelessWidget {
                 ),
               ),
               IconButton(
+                tooltip: 'خيارات',
+                onPressed: () => _openMenu(context, state),
+                icon: const Icon(Icons.more_horiz_rounded, size: 20, color: AppColors.textFaint),
+              ),
+              IconButton(
                 tooltip: inFocus ? 'شيل من النهاردة' : 'هشتغل عليه النهاردة',
                 onPressed: () => state.toggleFocus(task.id),
                 icon: Icon(
@@ -348,7 +390,12 @@ class TaskCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              StatusChip(label: task.status.shortLabel, color: _statusColor, compact: true),
+              StatusChip(
+                label: task.status.shortLabel,
+                color: _statusColor,
+                icon: _statusIcon,
+                compact: true,
+              ),
               const SizedBox(width: 8),
               if (task.dueDate != null)
                 StatusChip(

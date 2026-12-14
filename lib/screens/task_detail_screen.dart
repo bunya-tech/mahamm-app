@@ -19,6 +19,8 @@ import '../services/cache.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/delete.dart';
+import '../widgets/task_edit_sheet.dart';
 import 'visibility_screen.dart';
 
 class TaskDetailScreen extends StatefulWidget {
@@ -208,6 +210,61 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   ],
                 ),
               ),
+              if (state.canEdit)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 6),
+                  child: IconPill(
+                    icon: Icons.edit_outlined,
+                    tooltip: 'تعديل التاسك',
+                    onTap: () async {
+                      final saved = await showTaskEditSheet(context, t);
+                      if (saved) await _load();
+                    },
+                  ),
+                ),
+              if (state.canEdit)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 6),
+                  child: IconPill(
+                    icon: Icons.delete_outline_rounded,
+                    tooltip: 'حذف التاسك',
+                    onTap: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final ok = await confirmDelete(
+                        context,
+                        title: 'حذف «${t.title}»؟',
+                        message: 'التاسك هتتشال من الليست ومن قائمة مهامك، وملاحظاتها كمان. تقدر ترجعها من زرار «تراجع» لمدة ٥ ثواني.',
+                      );
+                      if (!ok) return;
+                      try {
+                        await Api.deleteTask(t.id);
+                      } catch (_) {
+                        messenger.showSnackBar(const SnackBar(content: Text('مقدرتش أحذف التاسك. جرب تاني.')));
+                        return;
+                      }
+                      if (!mounted) return;
+                      Navigator.of(context).pop();
+                      messenger
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(SnackBar(
+                          content: Text('اتمسح «${t.title}»', style: AppText.body, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          duration: const Duration(seconds: 5),
+                          behavior: SnackBarBehavior.floating,
+                          margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                          backgroundColor: const Color(0xFFFFFFFF),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            side: const BorderSide(color: AppColors.stroke),
+                          ),
+                          action: SnackBarAction(
+                            label: 'تراجع',
+                            textColor: AppColors.cyan,
+                            onPressed: () => Api.restoreTask(t.id),
+                          ),
+                        ));
+                    },
+                  ),
+                ),
               if (state.canManage)
                 IconPill(
                   icon: Icons.visibility_outlined,
