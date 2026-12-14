@@ -482,13 +482,27 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   ),
                                 ),
                               ),
-                              IconButton(
-                                tooltip: 'شيله من المشروع',
-                                onPressed: () async {
-                                  await ApiMembers.removeProjectMember(widget.project.id, u.id);
-                                  await refresh();
-                                },
-                                icon: const Icon(Icons.person_remove_outlined, size: 18, color: AppColors.rose),
+                              // فاصل واضح: أيقونة الشيل زر لوحده، مش ملزوقة في شيب الدور
+                              Container(
+                                width: 1,
+                                height: 22,
+                                margin: const EdgeInsetsDirectional.only(start: 8, end: 6),
+                                color: AppColors.stroke,
+                              ),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.rose.withValues(alpha: 0.10),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: IconButton(
+                                  tooltip: 'شيله من المشروع',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () async {
+                                    await ApiMembers.removeProjectMember(widget.project.id, u.id);
+                                    await refresh();
+                                  },
+                                  icon: const Icon(Icons.person_remove_outlined, size: 17, color: AppColors.rose),
+                                ),
                               ),
                             ],
                           ],
