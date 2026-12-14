@@ -328,6 +328,12 @@ class Api {
   static const _taskSelect =
       '*, assignee:profiles!tasks_assignee_id_fkey(id, full_name), task_lists(title), projects(name)';
 
+  /// قائمة المستخدم الشخصية (بتتعمل أوتوماتيك على السيرفر أول مرة).
+  static Future<String> ensurePersonalList() async {
+    final id = await client.rpc('ensure_personal_list');
+    return id as String;
+  }
+
   static Future<List<TaskItem>> tasksForList(String listId, {bool fresh = false}) async {
     final rows = await _cachedList(
         'tasks:list:$listId',
@@ -364,7 +370,7 @@ class Api {
 
   static Future<TaskItem> createTask({
     required String listId,
-    required String projectId,
+    required String? projectId,
     required String title,
     String description = '',
     TaskStatus status = TaskStatus.todo,

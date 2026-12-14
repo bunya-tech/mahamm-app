@@ -11,6 +11,7 @@ import '../widgets/delete.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/task_edit_sheet.dart';
 import 'task_detail_screen.dart';
+import 'personal_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -73,6 +74,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
+              IconPill(
+                icon: Icons.checklist_rounded,
+                tooltip: 'قائمتي',
+                onTap: () async {
+                  await Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PersonalScreen()));
+                  if (mounted) _refresh();
+                },
+              ),
+              const SizedBox(width: 8),
               IconPill(
                 icon: Icons.refresh_rounded,
                 tooltip: 'تحديث',
