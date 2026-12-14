@@ -213,3 +213,23 @@ drop policy if exists rp_write on public.role_permissions;
 create policy rp_write on public.role_permissions for all to authenticated
   using (public.is_admin() and exists (select 1 from public.app_roles r where r.id = role_id and not r.is_builtin))
   with check (public.is_admin() and exists (select 1 from public.app_roles r where r.id = role_id and not r.is_builtin));
+
+-- مزامنة role_id مع الدور الأساسي عند الإضافة أو التغيير (كان بيخلي role_id فاضي
+-- فالعضو الجديد مكنش بياخد أي صلاحية).
+create or replace function public.sync_member_role() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.role_id is null then
+    select id into new.role_id from public.app_roles where key = new.role::text;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists trg_sync_member_role on public.project_members;
+create trigger trg_sync_member_role before insert or update on public.project_members
+  for each row execute function public.sync_member_role();
+
+update public.project_members pm
+   set role_id = r.id
+  from public.app_roles r
+ where pm.role_id is null and r.key = pm.role::text;
