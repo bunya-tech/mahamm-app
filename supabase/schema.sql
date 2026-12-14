@@ -331,7 +331,7 @@ create policy pm_write on public.project_members for all to authenticated
   using (public.can_manage_project(project_id)) with check (public.can_manage_project(project_id));
 
 drop policy if exists lists_select on public.task_lists;
-create policy lists_select on public.task_lists for select to authenticated using (public.can_view_list(id));
+create policy lists_select on public.task_lists for select to authenticated using (public.can_view_list(id) or created_by = auth.uid());
 drop policy if exists lists_insert on public.task_lists;
 create policy lists_insert on public.task_lists for insert to authenticated
   with check (public.is_project_member(project_id) and public.current_role() <> 'viewer');
@@ -353,7 +353,7 @@ create policy lv_write on public.list_visibility for all to authenticated
   with check (exists (select 1 from public.task_lists l where l.id = list_id and public.can_manage_project(l.project_id)));
 
 drop policy if exists tasks_select on public.tasks;
-create policy tasks_select on public.tasks for select to authenticated using (public.can_view_task(id));
+create policy tasks_select on public.tasks for select to authenticated using (public.can_view_task(id) or created_by = auth.uid());
 drop policy if exists tasks_insert on public.tasks;
 create policy tasks_insert on public.tasks for insert to authenticated
   with check (public.can_view_list(list_id) and public.current_role() <> 'viewer');
