@@ -729,14 +729,7 @@ class _ListCard extends StatelessWidget {
                   top: 0,
                   bottom: 0,
                   start: 0,
-                  child: Container(
-                    width: 10,
-                    decoration: BoxDecoration(
-                      color: AppColors.violet,
-                      // نفس نصف قطر الكارت من ناحية الحرف، عشان الشريط يلبس الشكل وميبانش طالع بره
-                      borderRadius: const BorderRadiusDirectional.horizontal(start: Radius.circular(24)),
-                    ),
-                  ),
+                  child: Container(width: 10, color: AppColors.violet),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
