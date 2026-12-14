@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/time_ar.dart';
 import '../widgets/common.dart';
+import '../widgets/quick_add_task.dart';
 import '../widgets/premium_task_card.dart';
 import '../widgets/delete.dart';
 import '../widgets/task_actions_menu.dart';
@@ -265,17 +266,9 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-                child: Row(
-                  children: [
-                    _filterChip('الكل', _Filter.all, _tasks.length),
-                    const SizedBox(width: 8),
-                    _filterChip('المسند ليّا', _Filter.mine, null),
-                    const SizedBox(width: 8),
-                    _filterChip('فيه مشكلة', _Filter.issue, _tasks.where((t) => t.status == TaskStatus.issue).length),
-                    const SizedBox(width: 8),
-                    _filterChip('مهم/عاجل', _Filter.urgent,
-                        _tasks.where((t) => t.priority == TaskPriority.high || t.priority == TaskPriority.urgent).length),
-                  ],
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: _filterButton(),
                 ),
               ),
               Expanded(
@@ -388,6 +381,82 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
         ),
       ),
     );
+  }
+
+  String get _filterLabel => switch (_filter) {
+        _Filter.all => 'كل التاسكات',
+        _Filter.mine => 'المسند ليّا',
+        _Filter.issue => 'فيه مشكلة',
+        _Filter.urgent => 'مهم/عاجل',
+      };
+
+  Widget _filterButton() {
+    final active = _filter != _Filter.all;
+    return GestureDetector(
+      onTap: _openFilters,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? AppColors.violet.withValues(alpha: 0.10) : Colors.black.withValues(alpha: 0.035),
+          borderRadius: BorderRadius.circular(100),
+          border: Border.all(color: active ? AppColors.violet.withValues(alpha: 0.5) : AppColors.stroke),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.filter_list_rounded, size: 15, color: active ? AppColors.violet : AppColors.textDim),
+            const SizedBox(width: 6),
+            Text(
+              _filterLabel,
+              style: AppText.caption.copyWith(
+                fontSize: 11.5,
+                color: active ? AppColors.violet : AppColors.textDim,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openFilters() async {
+    final picked = await showModalBottomSheet<_Filter>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: SheetHandle()),
+              const SizedBox(height: 12),
+              Text('اعرض', style: AppText.h3),
+              const SizedBox(height: 8),
+              for (final f in _Filter.values)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    switch (f) {
+                      _Filter.all => 'كل التاسكات',
+                      _Filter.mine => 'المسند ليّا',
+                      _Filter.issue => 'فيه مشكلة',
+                      _Filter.urgent => 'مهم/عاجل',
+                    },
+                    style: AppText.body.copyWith(fontWeight: f == _filter ? FontWeight.w800 : FontWeight.w500),
+                  ),
+                  trailing: f == _filter ? const Icon(Icons.check_rounded, color: AppColors.violet) : null,
+                  onTap: () => Navigator.pop(ctx, f),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _filter = picked);
   }
 
   Widget _filterChip(String label, _Filter value, int? count) {
@@ -559,123 +628,15 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
   }
 
   Future<void> _newTask() async {
-    final title = TextEditingController();
-    final desc = TextEditingController();
-    TaskStatus status = TaskStatus.todo;
-    String? assignee;
-    DateTime? due;
-    final state = context.read<AppState>();
-    if (state.users.isEmpty) await state.loadUsers();
-
-    if (!mounted) return;
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFFFFF),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Center(child: SheetHandle()),
-                const Text('تاسك جديدة', style: AppText.h2),
-                const SizedBox(height: 16),
-                TextField(controller: title, decoration: const InputDecoration(hintText: 'عنوان التاسك'), style: AppText.body),
-                const SizedBox(height: 12),
-                TextField(
-                    controller: desc,
-                    maxLines: 3,
-                    decoration: const InputDecoration(hintText: 'تفاصيل التاسك'),
-                    style: AppText.body),
-                const SizedBox(height: 14),
-                const Text('الحالة', style: AppText.label),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: TaskStatus.values
-                      .map((s) => ChoiceChip(
-                            label: Text(s.shortLabel, style: const TextStyle(fontFamily: 'IBM Plex Sans Arabic', fontSize: 12.5)),
-                            selected: status == s,
-                            onSelected: (_) => setSheet(() => status = s),
-                            selectedColor: const Color(0x260B6E5A),
-                            backgroundColor: Colors.black.withValues(alpha: 0.04),
-                            side: const BorderSide(color: AppColors.stroke),
-                          ))
-                      .toList(),
-                ),
-                const SizedBox(height: 14),
-                const Text('مسند لـ', style: AppText.label),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  initialValue: assignee,
-                  dropdownColor: AppColors.surface,
-                  style: AppText.body,
-                  decoration: const InputDecoration(hintText: 'اختار الشخص'),
-                  items: state.users
-                      .map((u) => DropdownMenuItem(value: u.id, child: Text(u.fullName, style: AppText.body)))
-                      .toList(),
-                  onChanged: (v) => setSheet(() => assignee = v),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: ctx,
-                            firstDate: DateTime.now().subtract(const Duration(days: 30)),
-                            lastDate: DateTime.now().add(const Duration(days: 365)),
-                          );
-                          if (picked != null) setSheet(() => due = picked);
-                        },
-                        icon: const Icon(Icons.event_rounded, size: 17, color: AppColors.cyan),
-                        label: Text(
-                          due == null ? 'تاريخ التسليم' : '${due!.day}/${due!.month}',
-                          style: AppText.caption.copyWith(color: AppColors.text),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                PillButton(
-                  label: 'إضافة التاسك',
-                  onTap: () async {
-                    if (title.text.trim().isEmpty) return;
-                    await Api.createTask(
-                      listId: widget.list.id,
-                      projectId: widget.project.id,
-                      title: title.text.trim(),
-                      description: desc.text.trim(),
-                      status: status,
-                      assigneeId: assignee,
-                      dueDate: due,
-                    );
-                    if (ctx.mounted) Navigator.of(ctx).pop(true);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final saved = await showQuickAddTask(
+      context,
+      listId: widget.list.id,
+      listName: widget.list.title,
+      projectId: widget.project.id,
     );
-    if (ok == true) _load();
+    if (saved) await _load();
   }
-}
 
-/// كارت التاسك في شاشة الليست: بيقول «واقف فين» في سطر، وفيه إجراءات سريعة.
-class _ListTaskCard extends StatelessWidget {
-  final TaskItem task;
-  final VoidCallback onChanged;
-  const _ListTaskCard({required this.task, required this.onChanged});
-
-  @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return PremiumTaskCard(

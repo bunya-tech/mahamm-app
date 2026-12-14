@@ -4,12 +4,11 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
-import 'admin_users_screen.dart';
 import 'home_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
 import 'projects_screen.dart';
-import 'voice_task_screen.dart';
+import '../widgets/quick_add_task.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -29,7 +28,6 @@ class _HomeShellState extends State<HomeShell> {
       const _NavItem('المشاريع', Icons.grid_view_rounded),
       const _NavItem('الإشعارات', Icons.notifications_rounded),
       const _NavItem('حسابي', Icons.person_rounded),
-      if (state.isAdmin) const _NavItem('المستخدمين', Icons.group_rounded),
     ];
     if (_index >= items.length) _index = 0;
 
@@ -38,7 +36,6 @@ class _HomeShellState extends State<HomeShell> {
       const ProjectsScreen(),
       const NotificationsScreen(),
       const ProfileScreen(),
-      if (state.isAdmin) const AdminUsersScreen(),
     ];
 
     return Scaffold(
@@ -52,9 +49,10 @@ class _HomeShellState extends State<HomeShell> {
         unread: state.unread,
         onTap: (i) => setState(() => _index = i),
         onVoice: state.canEdit
-            ? () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const VoiceTaskScreen()),
-                )
+            ? () async {
+                final saved = await showQuickAddTask(context);
+                if (saved && mounted) await context.read<AppState>().refreshAll();
+              }
             : null,
       ),
     );
@@ -115,7 +113,7 @@ class _GlassNavBar extends StatelessWidget {
                       BoxShadow(color: const Color(0x330B6E5A), blurRadius: 14),
                     ],
                   ),
-                  child: const Icon(Icons.mic_rounded, color: Colors.white, size: 20),
+                  child: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
                 ),
               ),
             for (var i = 0; i < items.length; i++)

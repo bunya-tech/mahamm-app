@@ -45,9 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final tasks = state.myTasks;
     final today = tasks.where((t) => state.focus.contains(t.id)).toList();
     final open = tasks.where((t) => t.status == TaskStatus.todo).length;
-    final working = tasks.where((t) => t.status == TaskStatus.inProgress).length;
     final done = tasks.where((t) => t.status == TaskStatus.done).length;
-    final issue = tasks.where((t) => t.status == TaskStatus.issue).length;
     final total = tasks.length;
     final firstLoad = state.firstRun && tasks.isEmpty;
     final percent = total == 0 ? 0 : (done * 100 / total).round();
@@ -92,7 +90,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          _TodayCard(percent: percent, open: open, done: done, issue: issue, working: working),
+          _TodayCard(
+            percent: percent,
+            open: open,
+            done: done,
+            issue: tasks.where((t) => t.status == TaskStatus.issue).length,
+            working: tasks.where((t) => t.status == TaskStatus.inProgress).length),
           const SizedBox(height: 22),
           SectionTitle(
             title: 'هشتغل عليه النهاردة',
@@ -221,16 +224,9 @@ class _TodayCard extends StatelessWidget {
                 Text('محسوب من حالات التاسكات المسندة لك',
                     style: AppText.caption.copyWith(color: const Color(0xE6FFFFFF))),
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    _MiniStat(label: 'لسه', value: open, color: AppColors.amber),
-                    const SizedBox(width: 6),
-                    _MiniStat(label: 'شغال', value: working, color: AppColors.cyan),
-                    const SizedBox(width: 6),
-                    _MiniStat(label: 'خلص', value: done, color: AppColors.mint),
-                    const SizedBox(width: 6),
-                    _MiniStat(label: 'مشكلة', value: issue, color: AppColors.rose),
-                  ],
+                Text(
+                  'خلصت $done من $total · لسه $open · شغال $working',
+                  style: AppText.caption.copyWith(color: const Color(0xE6FFFFFF)),
                 ),
               ],
             ),
@@ -341,38 +337,11 @@ class TaskCard extends StatelessWidget {
       actions: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => state.toggleFocus(task.id),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-              decoration: BoxDecoration(
-                color: inFocus ? AppColors.cyan.withValues(alpha: 0.12) : Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: inFocus ? AppColors.cyan.withValues(alpha: 0.45) : AppColors.stroke,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    inFocus ? Icons.bolt_rounded : Icons.bolt_outlined,
-                    size: 14,
-                    color: inFocus ? AppColors.cyan : AppColors.textFaint,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'النهاردة',
-                    style: AppText.caption.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: inFocus ? AppColors.cyan : AppColors.textFaint,
-                    ),
-                  ),
-                ],
-              ),
+          if (inFocus)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 2),
+              child: Icon(Icons.bolt_rounded, size: 15, color: AppColors.cyan),
             ),
-          ),
           IconButton(
             tooltip: 'خيارات',
             visualDensity: VisualDensity.compact,

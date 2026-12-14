@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../services/api.dart';
 import '../widgets/common.dart';
+import 'admin_users_screen.dart';
 import 'roles_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -55,14 +56,14 @@ class ProfileScreen extends StatelessWidget {
             children: [
               _row(context, Icons.grid_view_rounded, 'المشاريع المتاحة', '${state.projects.length}'),
               const Divider(height: 1),
-              _row(context, Icons.bolt_rounded, 'تاسكات النهاردة', '${state.focus.length}'),
-              const Divider(height: 1),
-              _row(context, Icons.notifications_rounded, 'إشعارات غير مقروءة', '${state.unread}'),
-              const Divider(height: 1),
               _row(context, Icons.lock_reset_rounded, 'تغيير كلمة السر', '',
                   onTap: () => _changePassword(context)),
               const Divider(height: 1),
               if (state.isAdmin) ...[
+                _row(context, Icons.group_rounded, 'المستخدمين', '',
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AdminUsersScreen()))),
+                const Divider(height: 1),
                 _row(context, Icons.shield_outlined, 'الأدوار والصلاحيات', '',
                     onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const RolesScreen()))),
