@@ -1,60 +1,58 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const bgTop = Color(0xFF1B1436);
-  static const bgMid = Color(0xFF2A1E52);
-  static const bgBottom = Color(0xFF3B2A6E);
-  static const bgDeep = Color(0xFF221A44);
-  static const shadow = Color(0x66000000);
-  static const surface = Color(0x1FFFFFFF);
-  static const glass = Color(0x14FFFFFF);
-  static const glassStrong = Color(0x24FFFFFF);
-  static const stroke = Color(0x2BFFFFFF);
-  static const violet = Color(0xFF8B5CF6);
-  static const blue = Color(0xFF6366F1);
-  static const cyan = Color(0xFF22D3EE);
-  static const mint = Color(0xFF34D399);
-  static const amber = Color(0xFFFBBF24);
-  static const rose = Color(0xFFFB7185);
-  static const text = Color(0xFFF8FAFF);
-  static const textDim = Color(0xFFC4B8EA);
-  static const textFaint = Color(0xFF9A8FC7);
+  static const bgTop = Color(0xFFFFFFFF);
+  static const bgMid = Color(0xFFFFFFFF);
+  static const bgBottom = Color(0xFFF9FAFB);
+  static const bgDeep = Color(0xFFFFFFFF);
+  static const shadow = Color(0x14000000);
+  static const surface = Color(0xFFFFFFFF);
+  static const glass = Color(0xFFF9FAFB);
+  static const glassStrong = Color(0xFFF3F4F6);
+  static const stroke = Color(0xFFE5E7EB);
+  static const violet = Color(0xFF16A34A);
+  static const blue = Color(0xFF0E9F6E);
+  static const cyan = Color(0xFF0E9F6E);
+  static const mint = Color(0xFF15803D);
+  static const amber = Color(0xFFD97706);
+  static const rose = Color(0xFFDC2626);
+  static const text = Color(0xFF111827);
+  static const textDim = Color(0xFF4B5563);
+  static const textFaint = Color(0xFF9CA3AF);
 }
 
 class AppGradients {
   static const background = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF1B1436), Color(0xFF2A1E52), Color(0xFF3B2A6E), Color(0xFF221A44)],
-    stops: [0.0, 0.42, 0.78, 1.0],
+    colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
   );
   static const card = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0x1FFFFFFF), Color(0x14FFFFFF), Color(0x0DFFFFFF)],
-    stops: [0.0, 0.55, 1.0],
+    colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
   );
   static const hero = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0x4D8B5CF6), Color(0x246366F1), Color(0x0AFFFFFF)],
+    colors: [Color(0xFFF9FAFB), Color(0xFFF9FAFB)],
   );
   static const primary = LinearGradient(
-    colors: [Color(0xFF8B5CF6), Color(0xFF6366F1)],
+    colors: [Color(0xFF16A34A), Color(0xFF16A34A)],
   );
   static const cool = LinearGradient(
-    colors: [Color(0xFF6366F1), Color(0xFF22D3EE)],
+    colors: [Color(0xFF16A34A), Color(0xFF16A34A)],
   );
   static const glass = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0x22FFFFFF), Color(0x0DFFFFFF)],
+    colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
   );
 }
 
 class AppTheme {
   static ThemeData build() {
-    final base = ThemeData.dark(useMaterial3: true);
+    final base = ThemeData.light(useMaterial3: true);
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.bgTop,
       colorScheme: base.colorScheme.copyWith(
@@ -63,7 +61,7 @@ class AppTheme {
         surface: AppColors.surface,
         onSurface: AppColors.text,
         onPrimary: Colors.white,
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
       ),
       textTheme: base.textTheme.apply(
         fontFamily: 'IBM Plex Sans Arabic',
@@ -83,20 +81,20 @@ class AppTheme {
         iconTheme: IconThemeData(color: AppColors.text),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF2A1E52),
+        backgroundColor: const Color(0xFF111827),
         contentTextStyle: const TextStyle(fontFamily: 'IBM Plex Sans Arabic', color: Colors.white),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: const Color(0xFF2A1E52),
+        backgroundColor: const Color(0xFFFFFFFF),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         titleTextStyle: const TextStyle(
             fontFamily: 'IBM Plex Sans Arabic', fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0x14FFFFFF),
+        fillColor: const Color(0xFFFFFFFF),
         hintStyle: const TextStyle(fontFamily: 'IBM Plex Sans Arabic', color: AppColors.textFaint, fontSize: 14),
         labelStyle: const TextStyle(fontFamily: 'IBM Plex Sans Arabic', color: AppColors.textDim, fontSize: 14),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),

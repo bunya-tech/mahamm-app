@@ -75,7 +75,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         content: Text('اتحذف ${u.fullName}', style: AppText.body),
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-        backgroundColor: const Color(0xFF241C43),
+        backgroundColor: const Color(0xFFFFFFFF),
       ));
       await _reload();
       if (mounted) await context.read<AppState>().loadMyTasks(fresh: true);
@@ -220,7 +220,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF241C43),
+      backgroundColor: const Color(0xFFFFFFFF),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(

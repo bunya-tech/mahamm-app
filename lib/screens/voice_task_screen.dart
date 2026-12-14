@@ -178,7 +178,7 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: _listening
-                                ? const LinearGradient(colors: [AppColors.rose, AppColors.violet])
+                                ? const LinearGradient(colors: [AppColors.rose, AppColors.rose])
                                 : AppGradients.primary,
                             boxShadow: [
                               BoxShadow(
@@ -284,8 +284,8 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
                                 label: Text(s.label, style: const TextStyle(fontFamily: 'IBM Plex Sans Arabic', fontSize: 12.5)),
                                 selected: _status == s,
                                 onSelected: (_) => setState(() => _status = s),
-                                selectedColor: Color(0x558B5CF6),
-                                backgroundColor: Colors.white.withValues(alpha: 0.06),
+                                selectedColor: const Color(0x2616A34A),
+                                backgroundColor: Colors.black.withValues(alpha: 0.04),
                                 side: const BorderSide(color: AppColors.stroke),
                               ))
                           .toList(),

@@ -229,7 +229,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 gradient: const LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: [Color(0x1FFFFFFF), Color(0xFF241C43)],
+                  colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,7 +290,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           duration: const Duration(milliseconds: 200),
                           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
                           decoration: BoxDecoration(
-                            color: selected ? color.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.05),
+                            color: selected ? color.withValues(alpha: 0.18) : Colors.black.withValues(alpha: 0.035),
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(
                                 color: selected ? color.withValues(alpha: 0.6) : AppColors.stroke),
@@ -446,7 +446,7 @@ class _RemoteImage extends StatelessWidget {
   Widget _broken() => Container(
         height: 120,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
+          color: Colors.black.withValues(alpha: 0.035),
           borderRadius: BorderRadius.circular(16),
         ),
         child: const Center(
@@ -470,7 +470,7 @@ class _RemoteImage extends StatelessWidget {
         return Container(
           height: 140,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: 0.035),
             borderRadius: BorderRadius.circular(16),
           ),
           child: const Center(child: LoadingView()),

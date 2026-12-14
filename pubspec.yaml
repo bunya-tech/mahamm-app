@@ -1,7 +1,7 @@
 name: mahamm
 description: "مهامّ — إدارة المشاريع والتاسكات"
 publish_to: 'none'
-version: 1.2.0+15
+version: 1.2.1+16
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -49,6 +49,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
           weight: 700
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo.ttf
     - family: Tajawal
       fonts:
         - asset: assets/fonts/Tajawal-Regular.ttf
@@ -56,12 +59,12 @@ flutter:
           weight: 700
 
 flutter_native_splash:
-  color: "#1B1436"
+  color: "#0B1020"
   image: assets/brand/splash_logo.png
   android_12:
-    color: "#1B1436"
+    color: "#0B1020"
     image: assets/brand/splash_logo.png
-    icon_background_color: "#1B1436"
+    icon_background_color: "#0B1020"
   web: true
   android: true
   ios: false

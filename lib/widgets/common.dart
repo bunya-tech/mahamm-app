@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -16,17 +15,17 @@ class GradientBackground extends StatelessWidget {
           Positioned(
             top: -140,
             right: -80,
-            child: _Glow(color: AppColors.violet.withValues(alpha: 0.30), size: 320),
+            child: _Glow(color: AppColors.violet.withValues(alpha: 0.06), size: 320),
           ),
           Positioned(
             top: 180,
             left: -120,
-            child: _Glow(color: AppColors.blue.withValues(alpha: 0.22), size: 300),
+            child: _Glow(color: AppColors.blue.withValues(alpha: 0.04), size: 300),
           ),
           Positioned(
             bottom: -160,
             right: -60,
-            child: _Glow(color: AppColors.cyan.withValues(alpha: 0.14), size: 340),
+            child: _Glow(color: AppColors.cyan.withValues(alpha: 0.03), size: 340),
           ),
           child,
         ],
@@ -89,17 +88,14 @@ class GlassCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: border ?? Border.all(color: AppColors.stroke, width: 1),
         boxShadow: [
-          BoxShadow(color: AppColors.shadow, blurRadius: 22, offset: const Offset(0, 12), spreadRadius: -6),
-          BoxShadow(color: AppColors.violet.withValues(alpha: 0.06), blurRadius: 30, offset: const Offset(0, 4)),
+          BoxShadow(color: const Color(0x0F000000), blurRadius: 10, offset: const Offset(0, 3)),
         ],
       ),
       child: child,
     );
     final content = ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: blur <= 0
-          ? inner
-          : BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: inner),
+      child: inner,
     );
     return Container(
       margin: margin,
@@ -189,14 +185,14 @@ class PillButton extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           gradient: outlined ? null : (gradient ?? AppGradients.primary),
-          color: outlined ? Colors.white.withValues(alpha: 0.06) : null,
+          color: outlined ? Colors.black.withValues(alpha: 0.04) : null,
           borderRadius: BorderRadius.circular(100),
           border: outlined ? Border.all(color: AppColors.stroke) : null,
           boxShadow: outlined
               ? null
               : [
                   BoxShadow(
-                    color: Color(0x558B5CF6),
+                    color: const Color(0x2616A34A),
                     blurRadius: 26,
                     offset: const Offset(0, 10),
                   ),
@@ -231,7 +227,7 @@ class IconPill extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: Colors.black.withValues(alpha: 0.05),
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.stroke),
       ),
@@ -373,7 +369,7 @@ class CountPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.07),
+        color: Colors.black.withValues(alpha: 0.045),
         borderRadius: BorderRadius.circular(100),
         border: Border.all(color: AppColors.stroke),
       ),
@@ -437,7 +433,7 @@ class UserAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: highlight ? AppGradients.primary : AppGradients.cool,
         boxShadow: highlight
-            ? [BoxShadow(color: Color(0x668B5CF6), blurRadius: 14)]
+            ? [BoxShadow(color: const Color(0x3316A34A), blurRadius: 14)]
             : null,
       ),
       child: Text(
@@ -474,7 +470,7 @@ class EmptyState extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(colors: [
-                  Color(0x558B5CF6),
+                  const Color(0x2616A34A),
                   Colors.transparent,
                 ]),
                 border: Border.all(color: AppColors.stroke),
@@ -545,7 +541,7 @@ class SheetHandle extends StatelessWidget {
       height: 5,
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.18),
+        color: Colors.black.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(100),
       ),
     );
