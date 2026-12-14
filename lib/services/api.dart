@@ -217,8 +217,13 @@ class Api {
   }
 
   static Future<void> deleteProject(String id) async {
-    await client.from('projects').delete().eq('id', id);
+    final res = await client.from('projects').delete().eq('id', id).select('id');
     _dropTaskCaches();
+    // تأكيد إن الصف اتشال فعلًا من السيرفر (مش بس رجع 204/200)
+    final rows = res is List ? res : const [];
+    if (rows.isNotEmpty) throw ApiException('المشروع لسه موجود على السيرفر، الحذف متمّش. جرّب تاني.');
+    final check = await client.from('projects').select('id').eq('id', id);
+    if (check is List && check.isNotEmpty) throw ApiException('المشروع لسه موجود على السيرفر، الحذف متمّش. جرّب تاني.');
   }
 
   static Future<void> addProjectMember(String projectId, String userId, AppRole role) async {
@@ -365,6 +370,10 @@ class Api {
   /// حذف ناعم: العنصر يختفي من الواجهة، والتراجع ممكن لخمس ثواني.
   static Future<void> deleteTask(String id) async {
     await client.rpc('delete_task', params: {'p_task_id': id});
+    final chk = await client.from('tasks').select('deleted_at').eq('id', id).maybeSingle();
+    if (chk == null || chk['deleted_at'] == null) {
+      throw ApiException('التاسك مااتحذفش على السيرفر، جرّب تاني.');
+    }
     Cache.remove('task:$id');
     Cache.remove('notes:$id');
     Cache.remove('log:$id');
@@ -380,6 +389,10 @@ class Api {
 
   static Future<void> deleteList(String id) async {
     await client.rpc('delete_list', params: {'p_list_id': id});
+    final chk = await client.from('task_lists').select('deleted_at').eq('id', id).maybeSingle();
+    if (chk == null || chk['deleted_at'] == null) {
+      throw ApiException('الليست ماتحذفتش على السيرفر، جرّب تاني.');
+    }
     _dropTaskCaches();
   }
 
