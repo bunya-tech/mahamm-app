@@ -16,17 +16,17 @@ class GradientBackground extends StatelessWidget {
           Positioned(
             top: -140,
             right: -80,
-            child: _Glow(color: AppColors.violet.withValues(alpha: 0.06), size: 320),
+            child: _Glow(color: AppColors.violet.withValues(alpha: 0.30), size: 320),
           ),
           Positioned(
             top: 180,
             left: -120,
-            child: _Glow(color: AppColors.blue.withValues(alpha: 0.04), size: 300),
+            child: _Glow(color: AppColors.blue.withValues(alpha: 0.22), size: 300),
           ),
           Positioned(
             bottom: -160,
             right: -60,
-            child: _Glow(color: AppColors.cyan.withValues(alpha: 0.03), size: 340),
+            child: _Glow(color: AppColors.cyan.withValues(alpha: 0.14), size: 340),
           ),
           child,
         ],
@@ -189,14 +189,14 @@ class PillButton extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           gradient: outlined ? null : (gradient ?? AppGradients.primary),
-          color: outlined ? Colors.black.withValues(alpha: 0.04) : null,
+          color: outlined ? Colors.white.withValues(alpha: 0.06) : null,
           borderRadius: BorderRadius.circular(100),
           border: outlined ? Border.all(color: AppColors.stroke) : null,
           boxShadow: outlined
               ? null
               : [
                   BoxShadow(
-                    color: const Color(0x2616A34A),
+                    color: Color(0x558B5CF6),
                     blurRadius: 26,
                     offset: const Offset(0, 10),
                   ),
@@ -231,7 +231,7 @@ class IconPill extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.05),
+        color: Colors.white.withValues(alpha: 0.08),
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.stroke),
       ),
@@ -373,7 +373,7 @@ class CountPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.045),
+        color: Colors.white.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(100),
         border: Border.all(color: AppColors.stroke),
       ),
@@ -408,7 +408,7 @@ class StatusChip extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Cairo',
+              fontFamily: 'IBM Plex Sans Arabic',
               fontSize: compact ? 11 : 12,
               fontWeight: FontWeight.w600,
               color: color,
@@ -437,13 +437,13 @@ class UserAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: highlight ? AppGradients.primary : AppGradients.cool,
         boxShadow: highlight
-            ? [BoxShadow(color: const Color(0x3316A34A), blurRadius: 14)]
+            ? [BoxShadow(color: Color(0x668B5CF6), blurRadius: 14)]
             : null,
       ),
       child: Text(
         initial,
         style: TextStyle(
-          fontFamily: 'Cairo',
+          fontFamily: 'IBM Plex Sans Arabic',
           fontSize: size * 0.4,
           fontWeight: FontWeight.w700,
           color: Colors.white,
@@ -474,7 +474,7 @@ class EmptyState extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(colors: [
-                  const Color(0x2616A34A),
+                  Color(0x558B5CF6),
                   Colors.transparent,
                 ]),
                 border: Border.all(color: AppColors.stroke),
@@ -545,7 +545,7 @@ class SheetHandle extends StatelessWidget {
       height: 5,
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.16),
+        color: Colors.white.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(100),
       ),
     );

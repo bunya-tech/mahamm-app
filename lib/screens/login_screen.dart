@@ -74,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const BrandMark(size: 132),
                   const SizedBox(height: 10),
                   const Text('مهامّ', style: TextStyle(
-                    fontFamily: 'Cairo',
+                    fontFamily: 'IBM Plex Sans Arabic',
                     fontSize: 34,
                     fontWeight: FontWeight.w800,
                     color: AppColors.text,
@@ -210,7 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             icon: const Icon(Icons.bolt_rounded, size: 16, color: AppColors.violet),
                             label: const Text('دخول سريع كأدمن',
                                 style: TextStyle(
-                                    fontFamily: 'Cairo',
+                                    fontFamily: 'IBM Plex Sans Arabic',
                                     fontSize: 12.5,
                                     color: AppColors.violet,
                                     fontWeight: FontWeight.w600)),
@@ -243,7 +243,7 @@ class _PasteButton extends StatelessWidget {
     if (text.isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('مفيش نص في الحافظة', style: TextStyle(fontFamily: 'Cairo')),
+          content: Text('مفيش نص في الحافظة', style: TextStyle(fontFamily: 'IBM Plex Sans Arabic')),
           behavior: SnackBarBehavior.floating,
         ));
       }

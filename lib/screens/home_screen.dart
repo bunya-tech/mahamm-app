@@ -173,7 +173,7 @@ class _TodayCard extends StatelessWidget {
       gradient: const LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        colors: [Color(0xFFF3F4F6), Color(0xFFF3F4F6), Color(0xFFFFFFFF)],
+        colors: [Color(0x1FFFFFFF), Color(0x1FFFFFFF), Color(0xFF241C43)],
       ),
       child: Row(
         children: [
@@ -238,7 +238,7 @@ class _MiniStat extends StatelessWidget {
           children: [
             Text('$value',
                 style: TextStyle(
-                    fontFamily: 'Cairo', fontSize: 17, fontWeight: FontWeight.w800, color: color)),
+                    fontFamily: 'IBM Plex Sans Arabic', fontSize: 17, fontWeight: FontWeight.w800, color: color)),
             Text(label, style: AppText.caption.copyWith(fontSize: 10.5)),
           ],
         ),

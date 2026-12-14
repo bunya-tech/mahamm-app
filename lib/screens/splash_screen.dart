@@ -47,7 +47,7 @@ class _AnimatedSplashState extends State<AnimatedSplash> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: const Color(0xFFFFFFFF),
+      color: const Color(0xFF241C43),
       child: Center(
         child: AnimatedBuilder(
           animation: _c,

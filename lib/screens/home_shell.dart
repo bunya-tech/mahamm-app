@@ -82,108 +82,120 @@ class _GlassNavBar extends StatelessWidget {
     this.onVoice,
   });
 
+  Widget _item(int i) {
+    final active = i == index;
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onTap(i),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(
+            gradient: active ? AppGradients.primary : null,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: active
+                ? [BoxShadow(color: AppColors.violet.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 6))]
+                : null,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    items[i].icon,
+                    size: 21,
+                    color: active ? Colors.white : AppColors.textDim,
+                  ),
+                  if (i == 2 && unread > 0)
+                    Positioned(
+                      top: -4,
+                      left: -6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: AppColors.rose,
+                          borderRadius: BorderRadius.circular(100),
+                        ),
+                        child: Text(
+                          unread > 9 ? '9+' : '$unread',
+                          style: const TextStyle(
+                              fontFamily: 'IBM Plex Sans Arabic',
+                              fontSize: 9,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  items[i].label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontFamily: 'IBM Plex Sans Arabic',
+                    fontSize: 10.5,
+                    height: 1.1,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    color: active ? Colors.white : AppColors.textDim,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final half = items.length ~/ 2;
     return SafeArea(
       top: false,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xF7FFFFFF),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: AppColors.stroke),
+          color: const Color(0xB31E1B3B),
+          borderRadius: BorderRadius.circular(34),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
           boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 24, offset: const Offset(0, 10)),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 30, offset: const Offset(0, 12)),
           ],
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
+            for (var i = 0; i < half; i++) _item(i),
             if (onVoice != null)
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onVoice,
                 child: Container(
-                  width: 40,
-                  height: 40,
-                  margin: const EdgeInsetsDirectional.only(start: 0, end: 2),
+                  width: 56,
+                  height: 56,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
                     gradient: AppGradients.primary,
                     shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 2),
                     boxShadow: [
-                      BoxShadow(color: const Color(0x3316A34A), blurRadius: 14),
+                      BoxShadow(color: AppColors.violet.withValues(alpha: 0.55), blurRadius: 22, offset: const Offset(0, 8)),
                     ],
                   ),
-                  child: const Icon(Icons.mic_rounded, color: Colors.white, size: 20),
+                  child: const Icon(Icons.mic_rounded, color: Colors.white, size: 26),
                 ),
-              ),
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onTap(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      gradient: i == index ? AppGradients.primary : null,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: i == index
-                          ? [BoxShadow(color: const Color(0x3316A34A), blurRadius: 18)]
-                          : null,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Icon(
-                              items[i].icon,
-                              size: 21,
-                              color: i == index ? Colors.white : AppColors.textFaint,
-                            ),
-                            if (i == 2 && unread > 0)
-                              Positioned(
-                                top: -4,
-                                left: -6,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.rose,
-                                    borderRadius: BorderRadius.circular(100),
-                                  ),
-                                  child: Text(
-                                    unread > 9 ? '9+' : '$unread',
-                                    style: const TextStyle(
-                                        fontFamily: 'Cairo', fontSize: 9, color: Colors.white, fontWeight: FontWeight.w700),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            items[i].label,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 10.5,
-                              height: 1.1,
-                              fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
-                              color: i == index ? Colors.white : AppColors.textFaint,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              )
+            else
+              const SizedBox(width: 8),
+            for (var i = half; i < items.length; i++) _item(i),
           ],
         ),
       ),

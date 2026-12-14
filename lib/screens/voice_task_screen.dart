@@ -281,11 +281,11 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
                       spacing: 8,
                       children: TaskStatus.values
                           .map((s) => ChoiceChip(
-                                label: Text(s.label, style: const TextStyle(fontFamily: 'Cairo', fontSize: 12.5)),
+                                label: Text(s.label, style: const TextStyle(fontFamily: 'IBM Plex Sans Arabic', fontSize: 12.5)),
                                 selected: _status == s,
                                 onSelected: (_) => setState(() => _status = s),
-                                selectedColor: const Color(0x2616A34A),
-                                backgroundColor: Colors.black.withValues(alpha: 0.04),
+                                selectedColor: Color(0x558B5CF6),
+                                backgroundColor: Colors.white.withValues(alpha: 0.06),
                                 side: const BorderSide(color: AppColors.stroke),
                               ))
                           .toList(),
