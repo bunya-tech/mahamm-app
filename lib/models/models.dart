@@ -185,10 +185,34 @@ class TaskListModel {
       );
 }
 
+enum TaskPriority { low, medium, high, urgent }
+
+extension TaskPriorityX on TaskPriority {
+  String get code => switch (this) {
+        TaskPriority.low => 'low',
+        TaskPriority.medium => 'medium',
+        TaskPriority.high => 'high',
+        TaskPriority.urgent => 'urgent',
+      };
+  String get label => switch (this) {
+        TaskPriority.low => 'منخفضة',
+        TaskPriority.medium => 'متوسطة',
+        TaskPriority.high => 'عالية',
+        TaskPriority.urgent => 'عاجلة',
+      };
+  static TaskPriority parse(String? v) => switch (v) {
+        'low' => TaskPriority.low,
+        'high' => TaskPriority.high,
+        'urgent' => TaskPriority.urgent,
+        _ => TaskPriority.medium,
+      };
+}
+
 class TaskItem {
   final String id;
-  final String listId;
-  final String projectId;
+  final String? listId;
+  final String? projectId;
+  final TaskPriority priority;
   final String title;
   final String description;
   final TaskStatus status;
@@ -206,6 +230,7 @@ class TaskItem {
     required this.id,
     required this.listId,
     required this.projectId,
+    this.priority = TaskPriority.medium,
     required this.title,
     required this.description,
     required this.status,
@@ -226,8 +251,9 @@ class TaskItem {
     final project = json['projects'] as Map<String, dynamic>?;
     return TaskItem(
       id: json['id'] as String,
-      listId: json['list_id'] as String,
-      projectId: json['project_id'] as String,
+      listId: json['list_id'] as String?,
+      projectId: json['project_id'] as String?,
+      priority: TaskPriorityX.parse(json['priority'] as String?),
       title: json['title'] as String? ?? '',
       description: json['description'] as String? ?? '',
       status: TaskStatusX.parse(json['status'] as String?),

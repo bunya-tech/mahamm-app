@@ -23,6 +23,12 @@ class PremiumTaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = TaskStatusStyle.color(task.status);
+    final prioColor = switch (task.priority) {
+      TaskPriority.urgent => AppColors.rose,
+      TaskPriority.high => AppColors.amber,
+      TaskPriority.low => AppColors.textFaint,
+      TaskPriority.medium => AppColors.textFaint,
+    };
     final last = task.updatedAt ?? task.createdAt;
     final meta = [
       if (showProject && (task.projectName ?? '').isNotEmpty) task.projectName!,
@@ -82,6 +88,23 @@ class PremiumTaskCard extends StatelessWidget {
                 const SizedBox(height: 9),
                 Row(
                   children: [
+                    if (task.priority != TaskPriority.medium) ...[
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: prioColor),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        task.priority.label,
+                        style: AppText.caption.copyWith(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: prioColor,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
                     if ((task.assigneeName ?? '').isNotEmpty) ...[
                       UserAvatar(name: task.assigneeName!, size: 20),
                       const SizedBox(width: 6),
