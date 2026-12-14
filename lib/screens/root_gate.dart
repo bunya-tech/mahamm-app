@@ -13,7 +13,10 @@ class RootGate extends StatefulWidget {
 }
 
 class _RootGateState extends State<RootGate> {
-  bool _splashDone = false;
+  /// السبلاش بيتعرض مرة واحدة بس في عمر التطبيق (كولد ستارت).
+  /// الرجوع من الخلفية مش بيعيد تشغيله — الويدجت بيفضل في الشجرة والفلاج ثابت.
+  static bool _splashShown = false;
+  bool _splashDone = _splashShown;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +33,7 @@ class _RootGateState extends State<RootGate> {
           : AnimatedSplash(
               key: const ValueKey('splash'),
               onDone: () {
+                _splashShown = true;
                 if (mounted) setState(() => _splashDone = true);
               },
             ),

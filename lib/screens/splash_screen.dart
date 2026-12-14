@@ -49,18 +49,20 @@ class _AnimatedSplashState extends State<AnimatedSplash> {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppGradients.green135),
-      child: Center(
+    return SizedBox.expand(
+      child: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppGradients.green135),
+        child: Center(
         child: SizedBox(
           width: 176,
           height: 176,
-          child: Lottie.asset(
-            'assets/brand/splash_lottie.json',
-            repeat: false,
-            animate: true,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            child: Lottie.asset(
+              'assets/brand/splash_lottie.json',
+              repeat: false,
+              animate: true,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
           ),
         ),
       ),
