@@ -264,12 +264,22 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                           ErrorView(message: _error!, onRetry: _load)
                         else if (nothing)
                           EmptyState(
-                            icon: Icons.playlist_add_check_rounded,
-                            title: _query.isEmpty ? 'مفيش تاسكات في الليست دي' : 'مفيش تاسك بالاسم ده',
-                            subtitle: _query.isEmpty
-                                ? 'ضيف أول تاسك بالزرار اللي تحت، أو سجلها بالصوت من الرئيسية.'
-                                : 'جرّب كلمة تانية أو اختار «الكل».',
-                            action: state.canEdit && _query.isEmpty
+                            icon: _query.isNotEmpty
+                                ? Icons.search_off_rounded
+                                : (_filter == _Filter.all
+                                    ? Icons.playlist_add_check_rounded
+                                    : Icons.filter_alt_off_rounded),
+                            title: _query.isNotEmpty
+                                ? 'مفيش تاسك بالاسم ده'
+                                : (_filter == _Filter.all
+                                    ? 'مفيش تاسكات في الليست دي'
+                                    : 'مفيش تاسكات في الفلتر ده'),
+                            subtitle: _query.isNotEmpty
+                                ? 'جرّب كلمة تانية أو اختار «الكل».'
+                                : (_filter == _Filter.all
+                                    ? 'ضيف أول تاسك بالزرار اللي تحت، أو سجلها بالصوت من الرئيسية.'
+                                    : 'جرّب «الكل» أو فلتر تاني.'),
+                            action: state.canEdit && _query.isEmpty && _filter == _Filter.all
                                 ? PillButton(
                                     label: 'إضافة تاسك', icon: Icons.add_rounded, onTap: _newTask, expand: false)
                                 : null,

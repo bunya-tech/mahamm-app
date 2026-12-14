@@ -10,6 +10,6 @@ class AppConfig {
     defaultValue: 'sb_publishable_4oIou52JAJjKPpoSl_8xwA_sGyngsCy',
   );
   static const String appName = 'مهامّ';
-  static const String appVersion = '1.1.0';
+  static const String appVersion = '1.1.1';
   static const String mediaBucket = 'task-media';
 }
