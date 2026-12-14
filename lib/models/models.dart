@@ -31,26 +31,31 @@ extension AppRoleX on AppRole {
   }
 }
 
-enum TaskStatus { todo, done, issue }
+enum TaskStatus { todo, inProgress, done, issue }
 
 extension TaskStatusX on TaskStatus {
   String get code => switch (this) {
         TaskStatus.todo => 'todo',
+        TaskStatus.inProgress => 'in_progress',
         TaskStatus.done => 'done',
         TaskStatus.issue => 'issue',
       };
   String get label => switch (this) {
         TaskStatus.todo => 'لسه',
+        TaskStatus.inProgress => 'شغال',
         TaskStatus.done => 'خلص',
         TaskStatus.issue => 'خلص بس فيه مشكلة',
       };
   String get shortLabel => switch (this) {
         TaskStatus.todo => 'لسه',
+        TaskStatus.inProgress => 'شغال',
         TaskStatus.done => 'خلص',
         TaskStatus.issue => 'فيه مشكلة',
       };
   static TaskStatus parse(String? value) {
     switch (value) {
+      case 'in_progress':
+        return TaskStatus.inProgress;
       case 'done':
         return TaskStatus.done;
       case 'issue':
@@ -193,6 +198,7 @@ class TaskItem {
   final bool isPrivate;
   final String? createdBy;
   final DateTime? createdAt;
+  final DateTime? updatedAt;
   final String? projectName;
   final String? listTitle;
 
@@ -209,6 +215,7 @@ class TaskItem {
     required this.isPrivate,
     required this.createdBy,
     required this.createdAt,
+    this.updatedAt,
     this.projectName,
     this.listTitle,
   });
@@ -230,6 +237,7 @@ class TaskItem {
       isPrivate: json['is_private'] as bool? ?? false,
       createdBy: json['created_by'] as String?,
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
+      updatedAt: DateTime.tryParse(json['updated_at'] as String? ?? ''),
       projectName: project?['name'] as String?,
       listTitle: list?['title'] as String?,
     );

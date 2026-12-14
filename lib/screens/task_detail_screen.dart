@@ -274,11 +274,12 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               Row(
                 children: TaskStatus.values.map((s) {
                   final selected = t.status == s;
-                  final color = s == TaskStatus.todo
-                      ? AppColors.amber
-                      : s == TaskStatus.done
-                          ? AppColors.mint
-                          : AppColors.rose;
+                  final color = switch (s) {
+                    TaskStatus.todo => AppColors.amber,
+                    TaskStatus.inProgress => AppColors.cyan,
+                    TaskStatus.done => AppColors.mint,
+                    TaskStatus.issue => AppColors.rose,
+                  };
                   return Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -296,11 +297,12 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           child: Column(
                             children: [
                               Icon(
-                                s == TaskStatus.todo
-                                    ? Icons.schedule_rounded
-                                    : s == TaskStatus.done
-                                        ? Icons.check_circle_rounded
-                                        : Icons.report_problem_rounded,
+                                switch (s) {
+                                  TaskStatus.todo => Icons.schedule_rounded,
+                                  TaskStatus.inProgress => Icons.play_circle_outline_rounded,
+                                  TaskStatus.done => Icons.check_circle_rounded,
+                                  TaskStatus.issue => Icons.report_problem_rounded,
+                                },
                                 size: 19,
                                 color: selected ? color : AppColors.textFaint,
                               ),

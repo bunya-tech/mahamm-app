@@ -42,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final tasks = state.myTasks;
     final today = tasks.where((t) => state.focus.contains(t.id)).toList();
     final open = tasks.where((t) => t.status == TaskStatus.todo).length;
+    final working = tasks.where((t) => t.status == TaskStatus.inProgress).length;
     final done = tasks.where((t) => t.status == TaskStatus.done).length;
     final issue = tasks.where((t) => t.status == TaskStatus.issue).length;
     final total = tasks.length;
@@ -78,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          _TodayCard(percent: percent, open: open, done: done, issue: issue),
+          _TodayCard(percent: percent, open: open, done: done, issue: issue, working: working),
           const SizedBox(height: 22),
           SectionTitle(
             title: 'هشتغل عليه النهاردة',
@@ -160,7 +161,9 @@ class _TodayCard extends StatelessWidget {
   final int open;
   final int done;
   final int issue;
-  const _TodayCard({required this.percent, required this.open, required this.done, required this.issue});
+  final int working;
+  const _TodayCard(
+      {required this.percent, required this.open, required this.done, required this.issue, required this.working});
 
   @override
   Widget build(BuildContext context) {
@@ -198,9 +201,11 @@ class _TodayCard extends StatelessWidget {
                 Row(
                   children: [
                     _MiniStat(label: 'لسه', value: open, color: AppColors.amber),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
+                    _MiniStat(label: 'شغال', value: working, color: AppColors.cyan),
+                    const SizedBox(width: 6),
                     _MiniStat(label: 'خلص', value: done, color: AppColors.mint),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     _MiniStat(label: 'مشكلة', value: issue, color: AppColors.rose),
                   ],
                 ),
@@ -249,12 +254,14 @@ class TaskCard extends StatelessWidget {
 
   Color get _statusColor => switch (task.status) {
         TaskStatus.todo => AppColors.amber,
+        TaskStatus.inProgress => AppColors.cyan,
         TaskStatus.done => AppColors.mint,
         TaskStatus.issue => AppColors.rose,
       };
 
   IconData get _statusIcon => switch (task.status) {
         TaskStatus.todo => Icons.schedule_rounded,
+        TaskStatus.inProgress => Icons.play_circle_outline_rounded,
         TaskStatus.done => Icons.check_circle_rounded,
         TaskStatus.issue => Icons.report_problem_rounded,
       };

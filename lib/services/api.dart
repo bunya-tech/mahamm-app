@@ -357,6 +357,16 @@ class Api {
       'kind': 'text',
       'body': body,
     });
+    await _touchTask(taskId);
+  }
+
+  /// بيحرّك «آخر تحديث» على التاسك بعد أي نشاط (ملاحظة/صورة/تسجيل).
+  static Future<void> _touchTask(String taskId) async {
+    try {
+      await client.from('tasks').update({'updated_at': DateTime.now().toUtc().toIso8601String()}).eq('id', taskId);
+    } catch (_) {
+      // لو الصلاحية مش سامحة، مش مشكلة — الملاحظة نفسها اتحفظت.
+    }
   }
 
   static Future<void> addMediaNote({
@@ -381,6 +391,7 @@ class Api {
       'media_path': path,
       'duration_seconds': durationSeconds,
     });
+    await _touchTask(taskId);
   }
 
   static Future<String> signedMediaUrl(String path) =>

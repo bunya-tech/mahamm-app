@@ -5,12 +5,15 @@ import '../services/api.dart';
 import '../services/cache.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/time_ar.dart';
 import '../widgets/common.dart';
 import '../widgets/delete.dart';
+import '../widgets/quick_actions.dart';
 import '../widgets/skeleton.dart';
-import 'home_screen.dart';
 import 'task_detail_screen.dart';
 import 'visibility_screen.dart';
+
+enum _Filter { all, mine, issue }
 
 class ListDetailScreen extends StatefulWidget {
   final TaskListModel list;
@@ -25,11 +28,21 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
   List<TaskItem> _tasks = [];
   bool _loading = true;
   String? _error;
+  final _searchController = TextEditingController();
+  String _query = '';
+  _Filter _filter = _Filter.all;
+  bool _doneOpen = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _load({bool fresh = false}) async {
@@ -57,12 +70,52 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     }
   }
 
+  void _afterQuickAction() {
+    _load(fresh: true);
+    context.read<AppState>().loadMyTasks(fresh: true);
+  }
+
   int get _done => _tasks.where((t) => t.status == TaskStatus.done).length;
   int get _percent => _tasks.isEmpty ? 0 : ((_done * 100) / _tasks.length).round();
+
+  List<TaskItem> get _searched {
+    final q = _query.trim().toLowerCase();
+    return _tasks.where((t) {
+      if (q.isEmpty) return true;
+      return t.title.toLowerCase().contains(q) || t.description.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  List<TaskItem> get _filtered {
+    final rows = _searched;
+    switch (_filter) {
+      case _Filter.mine:
+        final me = context.read<AppState>().profile?.id;
+        return rows.where((t) => t.assigneeId != null && t.assigneeId == me).toList();
+      case _Filter.issue:
+        return rows.where((t) => t.status == TaskStatus.issue).toList();
+      case _Filter.all:
+        return rows;
+    }
+  }
+
+  bool _needsSort(TaskItem t) => t.status != TaskStatus.done && t.assigneeId == null;
+
+  List<TaskItem> _byStatus(List<TaskItem> rows, TaskStatus status, {bool skipUnsorted = true}) => rows
+      .where((t) => t.status == status && (!skipUnsorted || !_needsSort(t)))
+      .toList();
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final rows = _filtered;
+    final unsorted = rows.where(_needsSort).toList();
+    final issue = _byStatus(rows, TaskStatus.issue);
+    final todo = _byStatus(rows, TaskStatus.todo);
+    final working = _byStatus(rows, TaskStatus.inProgress);
+    final done = _byStatus(rows, TaskStatus.done);
+    final nothing = rows.isEmpty && !_loading && _error == null;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: state.canEdit
@@ -116,6 +169,55 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                   ],
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                child: GlassCard(
+                  radius: 20,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.search_rounded, size: 19, color: AppColors.textFaint),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          style: AppText.body.copyWith(fontSize: 13.5),
+                          onChanged: (v) => setState(() => _query = v),
+                          decoration: const InputDecoration(
+                            hintText: 'دوّر على تاسك…',
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(vertical: 13),
+                          ),
+                        ),
+                      ),
+                      if (_query.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                          },
+                          child: const Icon(Icons.close_rounded, size: 17, color: AppColors.textFaint),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+                child: Row(
+                  children: [
+                    _filterChip('الكل', _Filter.all, _tasks.length),
+                    const SizedBox(width: 8),
+                    _filterChip('المسند ليّا', _Filter.mine, null),
+                    const SizedBox(width: 8),
+                    _filterChip('فيه مشكلة', _Filter.issue, _tasks.where((t) => t.status == TaskStatus.issue).length),
+                  ],
+                ),
+              ),
               Expanded(
                 child: RefreshIndicator(
                   color: AppColors.cyan,
@@ -123,86 +225,266 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                   onRefresh: _load,
                   child: PageWidth(
                     child: ListView(
-                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 120),
-                    children: [
-                      GlassCard(
-                        radius: 24,
-                        padding: const EdgeInsets.all(18),
-                        gradient: const LinearGradient(
-                          colors: [Color(0x2E2E8BFF), Color(0x0FFFFFFF)],
-                        ),
-                        child: Row(
-                          children: [
-                            ProgressRing(
-                              value: _percent / 100,
-                              size: 62,
-                              stroke: 7,
-                              center: Text('$_percent%', style: AppText.caption.copyWith(
-                                color: AppColors.text, fontWeight: FontWeight.w700)),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('تقدم الليست', style: AppText.h3.copyWith(fontSize: 15)),
-                                  const SizedBox(height: 4),
-                                  Text('$_done من ${_tasks.length} تاسك خلصوا', style: AppText.bodyDim),
-                                ],
+                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 120),
+                      children: [
+                        GlassCard(
+                          radius: 24,
+                          padding: const EdgeInsets.all(16),
+                          gradient: const LinearGradient(
+                            colors: [Color(0x2E2E8BFF), Color(0x0FFFFFFF)],
+                          ),
+                          child: Row(
+                            children: [
+                              ProgressRing(
+                                value: _percent / 100,
+                                size: 56,
+                                stroke: 7,
+                                center: Text('$_percent%',
+                                    style: AppText.caption
+                                        .copyWith(color: AppColors.text, fontWeight: FontWeight.w700)),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      SectionTitle(title: 'التاسكات', trailing: CountPill(count: _tasks.length, label: 'مهمة')),
-                      if (_loading)
-                        const TaskCardSkeleton()
-                      else if (_error != null)
-                        ErrorView(message: _error!, onRetry: _load)
-                      else if (_tasks.isEmpty)
-                        EmptyState(
-                          icon: Icons.playlist_add_check_rounded,
-                          title: 'مفيش تاسكات في الليست دي',
-                          subtitle: 'ضيف أول تاسك بالزرار اللي تحت، أو سجلها بالصوت من الرئيسية.',
-                          action: state.canEdit
-                              ? PillButton(label: 'إضافة تاسك', icon: Icons.add_rounded, onTap: _newTask, expand: false)
-                              : null,
-                        )
-                      else
-                        ..._tasks.asMap().entries.map((e) {
-                          final t = e.value;
-                          return SwipeToDelete(
-                            itemKey: t.id,
-                            label: t.title,
-                            message: 'التاسك هتتشال من الليست ومن قائمة مهامك، وملاحظاتها كمان. تقدر ترجعها من زرار «تراجع» لمدة ٥ ثواني.',
-                            onDelete: () async {
-                              await Api.deleteTask(t.id);
-                              if (mounted) setState(() => _tasks.removeWhere((x) => x.id == t.id));
-                              context.read<AppState>().loadMyTasks(fresh: true);
-                            },
-                            onUndo: () async {
-                              await Api.restoreTask(t.id);
-                              await _load(fresh: true);
-                            },
-                            child: StaggerIn(
-                              index: e.key,
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: TaskCard(task: t),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('تقدم الليست', style: AppText.h3.copyWith(fontSize: 14.5)),
+                                    const SizedBox(height: 3),
+                                    Text('$_done من ${_tasks.length} تاسك خلصوا', style: AppText.bodyDim),
+                                  ],
+                                ),
                               ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        if (_loading)
+                          const TaskCardSkeleton()
+                        else if (_error != null)
+                          ErrorView(message: _error!, onRetry: _load)
+                        else if (nothing)
+                          EmptyState(
+                            icon: Icons.playlist_add_check_rounded,
+                            title: _query.isEmpty ? 'مفيش تاسكات في الليست دي' : 'مفيش تاسك بالاسم ده',
+                            subtitle: _query.isEmpty
+                                ? 'ضيف أول تاسك بالزرار اللي تحت، أو سجلها بالصوت من الرئيسية.'
+                                : 'جرّب كلمة تانية أو اختار «الكل».',
+                            action: state.canEdit && _query.isEmpty
+                                ? PillButton(
+                                    label: 'إضافة تاسك', icon: Icons.add_rounded, onTap: _newTask, expand: false)
+                                : null,
+                          )
+                        else ...[
+                          if (unsorted.isNotEmpty)
+                            _section(
+                              title: 'محتاجة ترتيب',
+                              hint: 'من غير مسند',
+                              color: AppColors.violet,
+                              icon: Icons.help_outline_rounded,
+                              items: unsorted,
                             ),
-                          );
-                        }),
-                    ],
+                          if (issue.isNotEmpty)
+                            _section(
+                              title: 'فيه مشكلة',
+                              color: AppColors.rose,
+                              icon: Icons.report_problem_rounded,
+                              items: issue,
+                              prominent: true,
+                            ),
+                          if (todo.isNotEmpty)
+                            _section(
+                              title: 'لسه',
+                              color: AppColors.amber,
+                              icon: Icons.schedule_rounded,
+                              items: todo,
+                            ),
+                          if (working.isNotEmpty)
+                            _section(
+                              title: 'شغال',
+                              color: AppColors.cyan,
+                              icon: Icons.play_circle_outline_rounded,
+                              items: working,
+                            ),
+                          if (done.isNotEmpty)
+                            _collapsedDone(done),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
-      ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _filterChip(String label, _Filter value, int? count) {
+    final active = _filter == value;
+    return GestureDetector(
+      onTap: () => setState(() => _filter = value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          gradient: active ? AppGradients.primary : null,
+          color: active ? null : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(100),
+          border: Border.all(color: active ? Colors.transparent : AppColors.stroke),
+        ),
+        child: Text(
+          count == null ? label : '$label · $count',
+          style: AppText.caption.copyWith(
+            fontSize: 11.5,
+            color: active ? Colors.white : AppColors.textDim,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _section({
+    required String title,
+    required Color color,
+    required IconData icon,
+    required List<TaskItem> items,
+    String? hint,
+    bool prominent = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10, top: 4),
+          child: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: prominent ? 0.22 : 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: color.withValues(alpha: prominent ? 0.6 : 0.35)),
+                ),
+                child: Icon(icon, size: 15, color: color),
+              ),
+              const SizedBox(width: 9),
+              Text(
+                title,
+                style: AppText.h3.copyWith(
+                  fontSize: prominent ? 16 : 15,
+                  color: prominent ? color : AppColors.text,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: Text('${items.length}',
+                    style: AppText.caption.copyWith(fontSize: 11, color: color, fontWeight: FontWeight.w700)),
+              ),
+              if (hint != null) ...[
+                const SizedBox(width: 8),
+                Text(hint, style: AppText.caption.copyWith(fontSize: 10.5)),
+              ],
+              const Spacer(),
+            ],
+          ),
+        ),
+        ...items.asMap().entries.map((e) => SwipeToDelete(
+              itemKey: e.value.id,
+              label: e.value.title,
+              message: 'التاسك هتتشال من الليست ومن قائمة مهامك، وملاحظاتها كمان. تقدر ترجعها من زرار «تراجع» لمدة ٥ ثواني.',
+              onDelete: () async {
+                await Api.deleteTask(e.value.id);
+                if (mounted) setState(() => _tasks.removeWhere((x) => x.id == e.value.id));
+                context.read<AppState>().loadMyTasks(fresh: true);
+              },
+              onUndo: () async {
+                await Api.restoreTask(e.value.id);
+                await _load(fresh: true);
+              },
+              child: StaggerIn(
+                index: e.key,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _ListTaskCard(task: e.value, onChanged: _afterQuickAction),
+                ),
+              ),
+            )),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  Widget _collapsedDone(List<TaskItem> done) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _doneOpen = !_doneOpen),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              color: AppColors.mint.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.mint.withValues(alpha: 0.25)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.check_circle_rounded, size: 16, color: AppColors.mint),
+                const SizedBox(width: 8),
+                Text('خلص', style: AppText.h3.copyWith(fontSize: 15, color: AppColors.mint)),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.mint.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: Text('${done.length}',
+                      style: AppText.caption
+                          .copyWith(fontSize: 11, color: AppColors.mint, fontWeight: FontWeight.w700)),
+                ),
+                const Spacer(),
+                Icon(
+                  _doneOpen ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                  size: 20,
+                  color: AppColors.mint,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_doneOpen) ...[
+          const SizedBox(height: 10),
+          ...done.asMap().entries.map((e) => SwipeToDelete(
+                itemKey: e.value.id,
+                label: e.value.title,
+                message: 'التاسك هتتشال من الليست ومن قائمة مهامك، وملاحظاتها كمان. تقدر ترجعها من زرار «تراجع» لمدة ٥ ثواني.',
+                onDelete: () async {
+                  await Api.deleteTask(e.value.id);
+                  if (mounted) setState(() => _tasks.removeWhere((x) => x.id == e.value.id));
+                  context.read<AppState>().loadMyTasks(fresh: true);
+                },
+                onUndo: () async {
+                  await Api.restoreTask(e.value.id);
+                  await _load(fresh: true);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _ListTaskCard(task: e.value, onChanged: _afterQuickAction),
+                ),
+              )),
+        ],
+        const SizedBox(height: 8),
+      ],
     );
   }
 
@@ -246,7 +528,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                   spacing: 8,
                   children: TaskStatus.values
                       .map((s) => ChoiceChip(
-                            label: Text(s.label, style: const TextStyle(fontFamily: 'Cairo', fontSize: 12.5)),
+                            label: Text(s.shortLabel, style: const TextStyle(fontFamily: 'Cairo', fontSize: 12.5)),
                             selected: status == s,
                             onSelected: (_) => setSheet(() => status = s),
                             selectedColor: AppColors.violet.withValues(alpha: 0.35),
@@ -314,5 +596,101 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
       ),
     );
     if (ok == true) _load();
+  }
+}
+
+/// كارت التاسك في شاشة الليست: بيقول «واقف فين» في سطر، وفيه إجراءات سريعة.
+class _ListTaskCard extends StatelessWidget {
+  final TaskItem task;
+  final VoidCallback onChanged;
+  const _ListTaskCard({required this.task, required this.onChanged});
+
+  Color get _color => switch (task.status) {
+        TaskStatus.todo => AppColors.amber,
+        TaskStatus.inProgress => AppColors.cyan,
+        TaskStatus.done => AppColors.mint,
+        TaskStatus.issue => AppColors.rose,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final last = task.updatedAt ?? task.createdAt;
+    return GlassCard(
+      padding: const EdgeInsets.all(14),
+      radius: 22,
+      onTap: () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => TaskDetailScreen(taskId: task.id)),
+        );
+        onChanged();
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              StatusChip(label: task.status.shortLabel, color: _color, compact: true),
+              const Spacer(),
+              TaskQuickActions(task: task, onChanged: onChanged),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Text(
+            task.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.h3.copyWith(fontSize: 14.5),
+          ),
+          const SizedBox(height: 9),
+          Row(
+            children: [
+              if (task.assigneeName != null && task.assigneeName!.isNotEmpty) ...[
+                UserAvatar(name: task.assigneeName!, size: 20),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    task.assigneeName!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(fontSize: 11.5),
+                  ),
+                ),
+              ] else
+                StatusChip(
+                  label: 'مش مسند',
+                  color: AppColors.rose,
+                  icon: Icons.person_off_outlined,
+                  compact: true,
+                ),
+              if (task.listTitle != null && task.listTitle!.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Text('·', style: AppText.caption.copyWith(fontSize: 11)),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    task.listTitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(fontSize: 11.5),
+                  ),
+                ),
+              ],
+              const Spacer(),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(Icons.history_rounded, size: 12, color: AppColors.textFaint),
+              const SizedBox(width: 4),
+              Text(
+                last == null ? 'آخر تحديث: —' : 'آخر تحديث: ${arRelative(last)}',
+                style: AppText.caption.copyWith(fontSize: 10.5, color: AppColors.textFaint),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
