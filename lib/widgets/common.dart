@@ -173,10 +173,10 @@ class PillButton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
           )
         else if (icon != null)
-          Icon(icon, size: 19, color: outlined ? AppColors.text : Colors.white),
+          Icon(icon, size: 19, color: outlined ? AppColors.violet : Colors.white),
         if (loading || icon != null) const SizedBox(width: 10),
         Text(label, style: AppText.button.copyWith(
-          color: outlined ? AppColors.text : Colors.white,
+          color: outlined ? AppColors.violet : Colors.white,
           fontSize: expand ? 15.5 : 14,
         )),
       ],
@@ -188,14 +188,14 @@ class PillButton extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           gradient: outlined ? null : (gradient ?? AppGradients.primary),
-          color: outlined ? Colors.black.withValues(alpha: 0.04) : null,
+          color: outlined ? Colors.white : null,
           borderRadius: BorderRadius.circular(100),
-          border: outlined ? Border.all(color: AppColors.stroke) : null,
+          border: outlined ? Border.all(color: AppColors.violet, width: 1.4) : null,
           boxShadow: outlined
               ? null
               : [
                   BoxShadow(
-                    color: const Color(0x2616A34A),
+                    color: const Color(0x2E0E8A45),
                     blurRadius: 26,
                     offset: const Offset(0, 10),
                   ),

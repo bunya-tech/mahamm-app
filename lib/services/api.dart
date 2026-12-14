@@ -198,7 +198,7 @@ class Api {
     return res.map(Project.fromJson).toList();
   }
 
-  static Future<Project> createProject(String name, String description, {String color = '#7C5CFF'}) async {
+  static Future<Project> createProject(String name, String description, {String color = '#1FBF5B'}) async {
     final row = await client
         .from('projects')
         .insert({'name': name, 'description': description, 'color': color, 'created_by': userId, 'owner_id': userId})

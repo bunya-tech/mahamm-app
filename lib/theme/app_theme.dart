@@ -37,12 +37,14 @@ class AppGradients {
     end: Alignment.bottomLeft,
     colors: [Color(0xFFF9FAFB), Color(0xFFF9FAFB)],
   );
-  static const primary = LinearGradient(
-    colors: [Color(0xFF16A34A), Color(0xFF16A34A)],
+  /// التدرج الأساسي: بيتستخدم في الأزرار الأساسية والحلقات والعناصر المميزة.
+  static const green135 = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF1FBF5B), Color(0xFF0E8A45)],
   );
-  static const cool = LinearGradient(
-    colors: [Color(0xFF16A34A), Color(0xFF16A34A)],
-  );
+  static const primary = green135;
+  static const cool = green135;
   static const glass = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
