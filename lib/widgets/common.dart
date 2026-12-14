@@ -16,17 +16,17 @@ class GradientBackground extends StatelessWidget {
           Positioned(
             top: -140,
             right: -80,
-            child: _Glow(color: AppColors.violet.withValues(alpha: 0.42), size: 320),
+            child: _Glow(color: AppColors.violet.withValues(alpha: 0.06), size: 320),
           ),
           Positioned(
             top: 180,
             left: -120,
-            child: _Glow(color: AppColors.blue.withValues(alpha: 0.30), size: 300),
+            child: _Glow(color: AppColors.blue.withValues(alpha: 0.04), size: 300),
           ),
           Positioned(
             bottom: -160,
             right: -60,
-            child: _Glow(color: AppColors.cyan.withValues(alpha: 0.16), size: 340),
+            child: _Glow(color: AppColors.cyan.withValues(alpha: 0.03), size: 340),
           ),
           child,
         ],
