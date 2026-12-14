@@ -170,16 +170,26 @@ class _TodayCard extends StatelessWidget {
     return GlassCard(
       padding: const EdgeInsets.all(20),
       radius: 30,
-      color: const Color(0xFF16A34A),
-      border: Border.all(color: const Color(0xFF15803D), width: 1),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF1FBF5B), Color(0xFF0E8A45)],
+      ),
+      border: Border.all(color: const Color(0x33FFFFFF), width: 1),
+      boxShadow: const [
+        BoxShadow(color: Color(0x2E0E8A45), blurRadius: 26, offset: Offset(0, 12)),
+      ],
       child: Row(
         children: [
           ProgressRing(
             value: percent / 100,
             size: 92,
             stroke: 9,
-            gradient: const LinearGradient(colors: [Color(0xFF15803D), Color(0xFF15803D)]),
-            track: const Color(0x4DFFFFFF),
+            gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF0B7A3B), Color(0xFF075C2C)]),
+            track: const Color(0x33FFFFFF),
             center: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

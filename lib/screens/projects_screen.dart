@@ -202,8 +202,15 @@ class _ProjectCard extends StatelessWidget {
     return GlassCard(
       padding: const EdgeInsets.all(18),
       radius: 28,
-      color: const Color(0xFF16A34A),
-      border: Border.all(color: const Color(0xFF15803D), width: 1),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF1FBF5B), Color(0xFF0E8A45)],
+      ),
+      border: Border.all(color: const Color(0x33FFFFFF), width: 1),
+      boxShadow: const [
+        BoxShadow(color: Color(0x2E0E8A45), blurRadius: 24, offset: Offset(0, 10)),
+      ],
       onTap: () async {
         await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => ProjectDetailScreen(project: project)),
@@ -216,8 +223,11 @@ class _ProjectCard extends StatelessWidget {
             value: project.percent / 100,
             size: 66,
             stroke: 7,
-            gradient: const LinearGradient(colors: [Color(0xFF15803D), Color(0xFF15803D)]),
-            track: const Color(0x4DFFFFFF),
+            gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF0B7A3B), Color(0xFF075C2C)]),
+            track: const Color(0x33FFFFFF),
             center: Text('${project.percent}%',
                 style: AppText.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
           ),

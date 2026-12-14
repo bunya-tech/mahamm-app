@@ -63,6 +63,7 @@ class GlassCard extends StatelessWidget {
   final BoxBorder? border;
   final VoidCallback? onTap;
   final double blur;
+  final List<BoxShadow>? boxShadow;
 
   const GlassCard({
     super.key,
@@ -75,6 +76,7 @@ class GlassCard extends StatelessWidget {
     this.border,
     this.onTap,
     this.blur = 0,
+    this.boxShadow,
   });
 
   @override
@@ -87,9 +89,10 @@ class GlassCard extends StatelessWidget {
         gradient: gradient ?? (color == null ? AppGradients.card : null),
         borderRadius: BorderRadius.circular(radius),
         border: border ?? Border.all(color: AppColors.stroke, width: 1),
-        boxShadow: [
-          BoxShadow(color: const Color(0x0F000000), blurRadius: 10, offset: const Offset(0, 3)),
-        ],
+        boxShadow: boxShadow ??
+            [
+              BoxShadow(color: const Color(0x0F000000), blurRadius: 10, offset: const Offset(0, 3)),
+            ],
       ),
       child: child,
     );
