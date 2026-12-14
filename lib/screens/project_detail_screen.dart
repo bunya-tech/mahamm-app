@@ -22,6 +22,8 @@ class ProjectDetailScreen extends StatefulWidget {
 class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   List<TaskListModel> _lists = [];
   List<Profile> _members = [];
+  /// العدد الحقيقي للأعضاء من السيرفر (الدالة بتتخطى RLS) — بيسقط لعدد الصفوف المرئية لو الدالة مش موجودة.
+  int? _memberCount;
   Map<String, ProjectMember> _memberRoles = {};
   List<AppRoleDef> _roles = [];
   bool _loading = true;
@@ -45,12 +47,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       final res = await Future.wait([
         Api.lists(widget.project.id, fresh: fresh),
         Api.projectMembers(widget.project.id),
+        Api.projectMemberCount(widget.project.id),
       ]);
       final lists = res[0] as List<TaskListModel>;
       final memberRows = res[1] as List<ProjectMember>;
       if (!mounted) return;
       setState(() {
         _lists = lists;
+        _memberCount = res[2] as int?;
         _members = memberRows.map((m) => m.profile).toList();
         _memberRoles = {for (final m in memberRows) m.profile.id: m};
         _loading = false;
@@ -121,7 +125,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   const SizedBox(height: 6),
                                   Text('$_done مكتمل من $_total تاسك', style: AppText.bodyDim),
                                   const SizedBox(height: 8),
-                                  Text('${_lists.length} ليست · ${_members.length} عضو', style: AppText.caption),
+                                  Text('${_lists.length} ليست · ${_memberCount ?? _members.length} عضو', style: AppText.caption),
                                 ],
                               ),
                             ),

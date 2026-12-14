@@ -225,6 +225,19 @@ class Api {
     }).toList();
   }
 
+  /// عدد الأعضاء الحقيقي في المشروع (الدالة بترجع null لو المستخدم مالوش حق يشوف المشروع).
+  static Future<int?> projectMemberCount(String projectId) async {
+    try {
+      final res = await client.rpc('project_member_count', params: {'p_project': projectId});
+      if (res is int) return res;
+      if (res is num) return res.toInt();
+      if (res is String) return int.tryParse(res);
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// الأدوار المتاحة (الأساسية + اللي الأدمن عملها).
   static Future<List<AppRoleDef>> roles() async {
     final rows = await client.from('app_roles').select('id, key, name, is_builtin, is_owner').order('is_builtin', ascending: false);

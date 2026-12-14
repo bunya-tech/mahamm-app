@@ -12,7 +12,7 @@ class AppConfig {
     defaultValue: 'sb_publishable_4oIou52JAJjKPpoSl_8xwA_sGyngsCy',
   );
   static const String appName = 'مهامّ';
-  static const String appVersion = '1.3.34';
+  static const String appVersion = '1.3.35';
 
   /// شكل كارت الليستة: 'corner' (جراديانت في الركن) أو 'strip' (شريط لون على الحرف).
   /// على الويب بنقدر نبدّله من اللينك: ?card=strip — عشان نقارن الشكلين من نفس البيلد.
