@@ -164,13 +164,16 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               },
                               child: Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
-                                child: _ListCard(
+                                child: GestureDetector(
+                                  onLongPress: state.canManage ? () => _editList(l) : null,
+                                  child: _ListCard(
                                   list: l,
                                   onTap: () async {
                                     await Navigator.of(context).push(MaterialPageRoute(
                                         builder: (_) => ListDetailScreen(list: l, project: widget.project)));
                                     if (mounted) _load();
                                   },
+                                  ),
                                 ),
                               ),
                             )),
@@ -184,6 +187,49 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _editList(TaskListModel l) async {
+    final title = TextEditingController(text: l.title);
+    final desc = TextEditingController(text: l.description);
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFFFFFFF),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(child: SheetHandle()),
+            const Text('تعديل الليست', style: AppText.h2),
+            const SizedBox(height: 16),
+            TextField(controller: title, decoration: const InputDecoration(hintText: 'اسم الليست'), style: AppText.body),
+            const SizedBox(height: 12),
+            TextField(
+              controller: desc,
+              maxLines: 3,
+              decoration: const InputDecoration(hintText: 'وصف مختصر (اختياري)'),
+              style: AppText.body,
+            ),
+            const SizedBox(height: 20),
+            PillButton(
+              label: 'احفظ',
+              onTap: () async {
+                if (title.text.trim().isEmpty) return;
+                await Api.updateList(l.id, title: title.text.trim(), description: desc.text.trim());
+                if (ctx.mounted) Navigator.of(ctx).pop(true);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      await _load(fresh: true);
+    }
   }
 
   Future<void> _newList() async {

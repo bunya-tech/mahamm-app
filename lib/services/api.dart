@@ -208,6 +208,19 @@ class Api {
     return Project.fromJson(row);
   }
 
+  static Future<void> updateProject(String id, {String? name, String? description}) async {
+    final patch = <String, dynamic>{};
+    if (name != null) patch['name'] = name;
+    if (description != null) patch['description'] = description;
+    if (patch.isEmpty) return;
+    await client.from('projects').update(patch).eq('id', id);
+  }
+
+  static Future<void> deleteProject(String id) async {
+    await client.rpc('delete_project', params: {'p_project_id': id});
+    _dropTaskCaches();
+  }
+
   static Future<void> addProjectMember(String projectId, String userId, AppRole role) async {
     await client.from('project_members').upsert(
         {'project_id': projectId, 'user_id': userId, 'role': role.code},
@@ -367,6 +380,16 @@ class Api {
 
   static Future<void> deleteList(String id) async {
     await client.rpc('delete_list', params: {'p_list_id': id});
+    _dropTaskCaches();
+  }
+
+  static Future<void> updateList(String id, {String? title, String? description}) async {
+    final patch = <String, dynamic>{};
+    if (title != null) patch['title'] = title;
+    if (description != null) patch['description'] = description;
+    if (patch.isEmpty) return;
+    await client.from('task_lists').update(patch).eq('id', id);
+    Cache.remove('lists');
     _dropTaskCaches();
   }
 

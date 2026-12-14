@@ -5,6 +5,7 @@ import '../services/api.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/delete.dart';
 import 'project_detail_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
@@ -67,7 +68,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             else
               ...projects.map((p) => Padding(
                     padding: const EdgeInsets.only(bottom: 14),
-                    child: _ProjectCard(project: p),
+                    child: _ProjectCard(
+                      project: p,
+                      onEdit: () => _editProject(p),
+                      onDelete: () => _deleteProject(p),
+                    ),
                   )),
           ],
         ),
@@ -117,11 +122,80 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       await context.read<AppState>().loadProjects();
     }
   }
+  Future<void> _editProject(Project project) async {
+    final name = TextEditingController(text: project.name);
+    final desc = TextEditingController(text: project.description);
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFFFFFFF),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(child: SheetHandle()),
+            const Text('تعديل المشروع', style: AppText.h2),
+            const SizedBox(height: 16),
+            TextField(controller: name, decoration: const InputDecoration(hintText: 'اسم المشروع'), style: AppText.body),
+            const SizedBox(height: 12),
+            TextField(
+              controller: desc,
+              maxLines: 3,
+              decoration: const InputDecoration(hintText: 'وصف مختصر (اختياري)'),
+              style: AppText.body,
+            ),
+            const SizedBox(height: 20),
+            PillButton(
+              label: 'احفظ',
+              onTap: () async {
+                if (name.text.trim().isEmpty) return;
+                await Api.updateProject(project.id,
+                    name: name.text.trim(), description: desc.text.trim());
+                if (ctx.mounted) Navigator.of(ctx).pop(true);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      await context.read<AppState>().loadProjects();
+    }
+  }
+
+  Future<void> _deleteProject(Project project) async {
+    final ok = await confirmDelete(
+      context,
+      title: 'حذف المشروع «${project.name}»؟',
+      message: 'هيتم مسح المشروع وكل اللي جواه: الليستات والتاسكات والملاحظات المرتبطة بيهم '
+          '(${project.totalTasks} تاسك). الحذف مش بيرجع بعد التأكيد.',
+      confirmLabel: 'احذف المشروع',
+    );
+    if (!ok || !mounted) return;
+    try {
+      await Api.deleteProject(project.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('اتمسح «${project.name}»', style: AppText.body)));
+      await context.read<AppState>().loadProjects(fresh: true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('مقدرتش أحذف المشروع: $e', style: AppText.body)));
+    }
+  }
 }
 
 class _ProjectCard extends StatelessWidget {
   final Project project;
-  const _ProjectCard({required this.project});
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  const _ProjectCard({required this.project, this.onEdit, this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +237,20 @@ class _ProjectCard extends StatelessWidget {
                       compact: true,
                     ),
                     const Spacer(),
+                    if (onEdit != null || onDelete != null)
+                      PopupMenuButton<String>(
+                        tooltip: 'خيارات المشروع',
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Icons.more_horiz_rounded, size: 20, color: AppColors.textDim),
+                        onSelected: (v) {
+                          if (v == 'edit') onEdit?.call();
+                          if (v == 'delete') onDelete?.call();
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem<String>(value: 'edit', child: Text('تعديل المشروع')),
+                          PopupMenuItem<String>(value: 'delete', child: Text('حذف المشروع')),
+                        ],
+                      ),
                     const Icon(Icons.arrow_back_ios_new_rounded, size: 13, color: AppColors.textFaint),
                   ],
                 ),
