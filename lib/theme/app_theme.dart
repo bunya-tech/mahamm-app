@@ -109,6 +109,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
+        hoverColor: Colors.transparent,
         fillColor: const Color(0xFFFFFFFF),
         hintStyle: const TextStyle(fontFamily: 'IBM Plex Sans Arabic', color: AppColors.textFaint, fontSize: 14),
         labelStyle: const TextStyle(fontFamily: 'IBM Plex Sans Arabic', color: AppColors.textDim, fontSize: 14),

@@ -98,11 +98,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       GlassCard(
                         radius: 28,
                         padding: const EdgeInsets.all(20),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topRight,
-                          end: Alignment.bottomLeft,
-                          colors: [Color(0xFFF3F4F6), Color(0xFFF3F4F6)],
-                        ),
+                        color: Colors.white,
                         child: Row(
                           children: [
                             ProgressRing(
