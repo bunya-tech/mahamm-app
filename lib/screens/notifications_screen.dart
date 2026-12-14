@@ -51,7 +51,7 @@ class NotificationsScreen extends StatelessWidget {
                   child: GlassCard(
                     radius: 20,
                     padding: const EdgeInsets.all(14),
-                    color: n.isRead ? null : Colors.white.withValues(alpha: 0.10),
+                    color: n.isRead ? null : Colors.black.withValues(alpha: 0.06),
                     onTap: n.taskId == null
                         ? null
                         : () => Navigator.of(context).push(

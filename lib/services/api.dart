@@ -108,26 +108,37 @@ class Api {
     required String fullName,
     required AppRole role,
   }) async {
-    final temp = SupabaseClient(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey,
-        authOptions: const AuthClientOptions(autoRefreshToken: false));
-    final res = await temp.auth.signUp(
-      email: email.trim(),
-      password: password,
-      data: {'full_name': fullName.trim()},
-    );
-    final newId = res.user?.id;
-    if (newId == null) {
-      throw ApiException('مقدرناش ننشئ الحساب. اتأكد من الإيميل والباسورد.');
+    final session = client.auth.currentSession;
+    if (session == null) throw ApiException('الجلسة انتهت، سجل دخول تاني.');
+    dynamic created;
+    try {
+      created = await client.rpc('admin_create_user', params: {
+        'p_email': email.trim(),
+        'p_password': password,
+        'p_full_name': fullName.trim(),
+        'p_role': role.code,
+      });
+    } on PostgrestException catch (e) {
+      throw ApiException(_createUserMessage(e.message));
+    } catch (e) {
+      throw ApiException('مش قادر أعمل الحساب: $e');
     }
-    // تحديث الاسم والدور من جلسة الأدمن
-    final updated = await client
-        .from('profiles')
-        .update({'full_name': fullName.trim(), 'role': role.code})
-        .eq('id', newId)
-        .select()
-        .single();
-    await temp.auth.signOut();
-    return Profile.fromJson(updated);
+    final newId = created is String ? created : null;
+    if (newId == null) throw ApiException('تعذر إنشاء الحساب');
+    final row = await client.from('profiles').select().eq('id', newId).single();
+    return Profile.fromJson(row);
+  }
+
+
+  /// ترجمة أخطاء دالة إنشاء الحساب لرسائل مفهومة.
+  static String _createUserMessage(String raw) {
+    final m = raw.toLowerCase();
+    if (m.contains('email_exists')) return 'الإيميل ده مستخدم قبل كده، جرّب إيميل تاني.';
+    if (m.contains('weak_password')) return 'الباسورد قصير، ٦ حروف على الأقل.';
+    if (m.contains('bad_email')) return 'الإيميل مش صحيح.';
+    if (m.contains('bad_role')) return 'الدور مش معروف.';
+    if (m.contains('not_admin')) return 'الحساب ده مش أدمن، مش مسموح له يعمل حسابات.';
+    return 'مش قادر أعمل الحساب: $raw';
   }
 
   static Future<void> updateUser(String id, {AppRole? role, bool? isActive, String? fullName}) async {

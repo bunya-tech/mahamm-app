@@ -189,7 +189,7 @@ class PillButton extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           gradient: outlined ? null : (gradient ?? AppGradients.primary),
-          color: outlined ? Colors.white.withValues(alpha: 0.06) : null,
+          color: outlined ? Colors.black.withValues(alpha: 0.04) : null,
           borderRadius: BorderRadius.circular(100),
           border: outlined ? Border.all(color: AppColors.stroke) : null,
           boxShadow: outlined
@@ -231,7 +231,7 @@ class IconPill extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: Colors.black.withValues(alpha: 0.05),
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.stroke),
       ),
@@ -264,7 +264,7 @@ class ProgressRing extends StatelessWidget {
     this.stroke = 8,
     this.center,
     this.gradient = AppGradients.cool,
-    this.track = const Color(0x22FFFFFF),
+    this.track = const Color(0x1A123D2B),
   });
 
   @override
@@ -373,7 +373,7 @@ class CountPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.07),
+        color: Colors.black.withValues(alpha: 0.045),
         borderRadius: BorderRadius.circular(100),
         border: Border.all(color: AppColors.stroke),
       ),
@@ -545,7 +545,7 @@ class SheetHandle extends StatelessWidget {
       height: 5,
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.22),
+        color: Colors.black.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(100),
       ),
     );

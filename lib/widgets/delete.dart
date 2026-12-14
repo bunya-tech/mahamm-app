@@ -40,7 +40,7 @@ void showDeletedSnack(BuildContext context, {required String label, required Voi
         duration: const Duration(seconds: 5),
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-        backgroundColor: const Color(0xFF1B2450),
+        backgroundColor: const Color(0xFFFFFFFF),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: AppColors.stroke),
@@ -123,7 +123,7 @@ Future<void> showItemActions(
 }) async {
   await showModalBottomSheet<void>(
     context: context,
-    backgroundColor: const Color(0xFF101838),
+    backgroundColor: const Color(0xFFFFFFFF),
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     builder: (ctx) => SafeArea(
       child: Padding(
@@ -138,7 +138,7 @@ Future<void> showItemActions(
                 height: 5,
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.22),
+                  color: Colors.black.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(100),
                 ),
               ),

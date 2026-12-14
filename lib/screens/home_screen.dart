@@ -173,7 +173,7 @@ class _TodayCard extends StatelessWidget {
       gradient: const LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        colors: [Color(0x337C5CFF), Color(0x142E8BFF), Color(0x0AFFFFFF)],
+        colors: [Color(0x2A2E9E6B), Color(0x143FB98A), Color(0x0A2E9E6B)],
       ),
       child: Row(
         children: [

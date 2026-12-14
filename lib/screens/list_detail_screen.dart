@@ -231,7 +231,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                           radius: 24,
                           padding: const EdgeInsets.all(16),
                           gradient: const LinearGradient(
-                            colors: [Color(0x2E2E8BFF), Color(0x0FFFFFFF)],
+                            colors: [Color(0x263FB98A), Color(0x0A2E9E6B)],
                           ),
                           child: Row(
                             children: [
@@ -339,7 +339,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           gradient: active ? AppGradients.primary : null,
-          color: active ? null : Colors.white.withValues(alpha: 0.05),
+          color: active ? null : Colors.black.withValues(alpha: 0.035),
           borderRadius: BorderRadius.circular(100),
           border: Border.all(color: active ? Colors.transparent : AppColors.stroke),
         ),
@@ -511,7 +511,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101838),
+      backgroundColor: const Color(0xFFFFFFFF),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
@@ -542,7 +542,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                             selected: status == s,
                             onSelected: (_) => setSheet(() => status = s),
                             selectedColor: AppColors.violet.withValues(alpha: 0.35),
-                            backgroundColor: Colors.white.withValues(alpha: 0.06),
+                            backgroundColor: Colors.black.withValues(alpha: 0.04),
                             side: const BorderSide(color: AppColors.stroke),
                           ))
                       .toList(),

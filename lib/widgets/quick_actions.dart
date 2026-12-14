@@ -99,7 +99,7 @@ class _TaskQuickActionsState extends State<TaskQuickActions> {
     if (_busy) return;
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: const Color(0xFF101838),
+      backgroundColor: const Color(0xFFFFFFFF),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -149,7 +149,7 @@ class _TaskQuickActionsState extends State<TaskQuickActions> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
+          color: Colors.black.withValues(alpha: 0.035),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.stroke),
         ),

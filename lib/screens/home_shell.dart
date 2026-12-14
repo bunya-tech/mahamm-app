@@ -90,11 +90,11 @@ class _GlassNavBar extends StatelessWidget {
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xE6101838),
+          color: const Color(0xF7FFFFFF),
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: AppColors.stroke),
           boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10)),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 10)),
           ],
         ),
         child: Row(

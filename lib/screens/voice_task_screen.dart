@@ -285,7 +285,7 @@ class _VoiceTaskScreenState extends State<VoiceTaskScreen> {
                                 selected: _status == s,
                                 onSelected: (_) => setState(() => _status = s),
                                 selectedColor: AppColors.violet.withValues(alpha: 0.35),
-                                backgroundColor: Colors.white.withValues(alpha: 0.06),
+                                backgroundColor: Colors.black.withValues(alpha: 0.04),
                                 side: const BorderSide(color: AppColors.stroke),
                               ))
                           .toList(),

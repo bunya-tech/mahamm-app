@@ -101,7 +101,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         gradient: const LinearGradient(
                           begin: Alignment.topRight,
                           end: Alignment.bottomLeft,
-                          colors: [Color(0x337C5CFF), Color(0x0F2E8BFF)],
+                          colors: [Color(0x2A2E9E6B), Color(0x143FB98A)],
                         ),
                         child: Row(
                           children: [
@@ -193,7 +193,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101838),
+      backgroundColor: const Color(0xFFFFFFFF),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
@@ -245,7 +245,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF101838),
+      backgroundColor: const Color(0xFFFFFFFF),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
@@ -356,7 +356,7 @@ class _ListCard extends StatelessWidget {
                   child: Container(
                     height: 8,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.07),
+                      color: Colors.black.withValues(alpha: 0.045),
                       borderRadius: BorderRadius.circular(100),
                     ),
                     child: FractionallySizedBox(

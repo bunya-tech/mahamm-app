@@ -1,24 +1,24 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const bgTop = Color(0xFF05081C);
-  static const bgMid = Color(0xFF0A1030);
-  static const bgBottom = Color(0xFF111A44);
-  static const bgDeep = Color(0xFF03050F);
-  static const shadow = Color(0xCC02040E);
-  static const surface = Color(0xFF151D45);
-  static const glass = Color(0x14FFFFFF);
-  static const glassStrong = Color(0x22FFFFFF);
-  static const stroke = Color(0x2EFFFFFF);
-  static const violet = Color(0xFF7C5CFF);
-  static const blue = Color(0xFF2E8BFF);
-  static const cyan = Color(0xFF35E0F0);
-  static const mint = Color(0xFF3BE8B0);
-  static const amber = Color(0xFFFFB84D);
-  static const rose = Color(0xFFFF6B8A);
-  static const text = Color(0xFFF2F5FF);
-  static const textDim = Color(0xFFA6B0D6);
-  static const textFaint = Color(0xFF6E7AA8);
+  static const bgTop = Color(0xFFF6FBF7);
+  static const bgMid = Color(0xFFFFFFFF);
+  static const bgBottom = Color(0xFFEDF7F1);
+  static const bgDeep = Color(0xFFFFFFFF);
+  static const shadow = Color(0x1A0E3B2A);
+  static const surface = Color(0xFFFFFFFF);
+  static const glass = Color(0x0F2E9E6B);
+  static const glassStrong = Color(0x1A2E9E6B);
+  static const stroke = Color(0x1F123D2B);
+  static const violet = Color(0xFF2E9E6B);
+  static const blue = Color(0xFF3FB98A);
+  static const cyan = Color(0xFF2FB08A);
+  static const mint = Color(0xFF1F8F63);
+  static const amber = Color(0xFFD98916);
+  static const rose = Color(0xFFE05570);
+  static const text = Color(0xFF10231A);
+  static const textDim = Color(0xFF5C7268);
+  static const textFaint = Color(0xFF8FA39A);
 }
 
 class AppGradients {
@@ -31,36 +31,39 @@ class AppGradients {
   static const card = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0x1FFFFFFF), Color(0x0BFFFFFF), Color(0x06FFFFFF)],
+    colors: [Color(0xFFFFFFFF), Color(0xFFF7FCF9), Color(0xFFF2FAF5)],
     stops: [0.0, 0.55, 1.0],
   );
   static const hero = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0x4D7C5CFF), Color(0x242E8BFF), Color(0x0AFFFFFF)],
+    colors: [Color(0x332E9E6B), Color(0x1F3FB98A), Color(0x0AFFFFFF)],
   );
   static const primary = LinearGradient(
-    colors: [AppColors.violet, AppColors.blue],
+    colors: [Color(0xFF2E9E6B), Color(0xFF48C495)],
   );
   static const cool = LinearGradient(
-    colors: [AppColors.blue, AppColors.cyan],
+    colors: [Color(0xFF35B98C), Color(0xFF6FD3A6)],
   );
   static const glass = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0x22FFFFFF), Color(0x0AFFFFFF)],
+    colors: [Color(0xFFFFFFFF), Color(0xFFF5FBF7)],
   );
 }
 
 class AppTheme {
   static ThemeData build() {
-    final base = ThemeData.dark(useMaterial3: true);
+    final base = ThemeData.light(useMaterial3: true);
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.bgTop,
       colorScheme: base.colorScheme.copyWith(
         primary: AppColors.violet,
         secondary: AppColors.cyan,
         surface: AppColors.surface,
+        onSurface: AppColors.text,
+        onPrimary: Colors.white,
+        brightness: Brightness.light,
       ),
       textTheme: base.textTheme.apply(
         fontFamily: 'Cairo',
@@ -80,20 +83,20 @@ class AppTheme {
         iconTheme: IconThemeData(color: AppColors.text),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surface,
-        contentTextStyle: const TextStyle(fontFamily: 'Cairo', color: AppColors.text),
+        backgroundColor: const Color(0xFF14372A),
+        contentTextStyle: const TextStyle(fontFamily: 'Cairo', color: Colors.white),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: const Color(0xFF131B41),
+        backgroundColor: const Color(0xFFFFFFFF),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         titleTextStyle: const TextStyle(
             fontFamily: 'Cairo', fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0x14FFFFFF),
+        fillColor: const Color(0xFFF3F9F5),
         hintStyle: const TextStyle(fontFamily: 'Cairo', color: AppColors.textFaint, fontSize: 14),
         labelStyle: const TextStyle(fontFamily: 'Cairo', color: AppColors.textDim, fontSize: 14),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -107,7 +110,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: AppColors.cyan, width: 1.4),
+          borderSide: const BorderSide(color: AppColors.violet, width: 1.4),
         ),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
@@ -117,7 +120,7 @@ class AppTheme {
         TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
         TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
       }),
-      textSelectionTheme: const TextSelectionThemeData(cursorColor: AppColors.cyan),
+      textSelectionTheme: const TextSelectionThemeData(cursorColor: AppColors.violet),
       dividerTheme: const DividerThemeData(color: AppColors.stroke, thickness: 1),
     );
   }

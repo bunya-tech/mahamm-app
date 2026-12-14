@@ -25,7 +25,7 @@ class ProfileScreen extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
-            colors: [Color(0x2E7C5CFF), Color(0x0AFFFFFF)],
+            colors: [Color(0x262E9E6B), Color(0x0A2E9E6B)],
           ),
           child: Row(
             children: [
