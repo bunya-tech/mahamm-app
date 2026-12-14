@@ -40,7 +40,7 @@ class _TaskQuickActionsState extends State<TaskQuickActions> {
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(dismissDirection: DismissDirection.horizontal, content: Text(text), duration: const Duration(seconds: 3)));
   }
 
   Future<void> _toggleRecord() async {

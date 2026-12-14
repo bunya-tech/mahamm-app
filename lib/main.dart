@@ -9,6 +9,7 @@ import 'services/cache.dart';
 import 'screens/login_screen.dart';
 import 'screens/root_gate.dart';
 import 'state/app_state.dart';
+import 'widgets/snacks.dart';
 import 'theme/app_theme.dart';
 
 /// ستايل شريط الحالة وشريط التنقل: شفاف فوق خلفية بيضاء، أيقونات غامقة.
@@ -54,6 +55,8 @@ class MahammApp extends StatelessWidget {
       child: MaterialApp(
         title: AppConfig.appName,
         debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: snackMessengerKey,
+        navigatorObservers: [SnackDismissObserver()],
         theme: AppTheme.build(),
         locale: const Locale('ar', 'EG'),
         supportedLocales: const [Locale('ar', 'EG'), Locale('en')],
@@ -66,7 +69,7 @@ class MahammApp extends StatelessWidget {
           value: kSystemUiStyle,
           child: Directionality(
             textDirection: TextDirection.rtl,
-            child: child ?? const SizedBox.shrink(),
+            child: SnackDismissOnScroll(child: child ?? const SizedBox.shrink()),
           ),
         ),
         home: const RootGate(),

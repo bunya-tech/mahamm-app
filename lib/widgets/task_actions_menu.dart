@@ -93,7 +93,7 @@ class _TaskActionsSheetState extends State<_TaskActionsSheet> {
   void _toast(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), duration: const Duration(seconds: 2)),
+      SnackBar(dismissDirection: DismissDirection.horizontal, content: Text(text), duration: const Duration(seconds: 3)),
     );
   }
 

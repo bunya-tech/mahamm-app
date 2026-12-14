@@ -216,7 +216,7 @@ class _PasteButton extends StatelessWidget {
     final text = data?.text ?? '';
     if (text.isEmpty) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, 
           content: Text('مفيش نص في الحافظة', style: TextStyle(fontFamily: 'IBM Plex Sans Arabic')),
           behavior: SnackBarBehavior.floating,
         ));

@@ -468,11 +468,12 @@ class Api {
   }
 
   static Future<void> setTaskVisibility(String taskId, Map<String, bool> map) async {
-    await client.from('task_visibility').delete().eq('task_id', taskId);
-    if (map.isEmpty) return;
-    await client.from('task_visibility').insert([
-      for (final e in map.entries) {'task_id': taskId, 'user_id': e.key, 'can_view': e.value}
-    ]);
+    await client.rpc('set_task_visibility', params: {
+      'p_task': taskId,
+      'p_map': [
+        for (final e in map.entries) {'user_id': e.key, 'can_view': e.value}
+      ],
+    });
   }
 
   static Future<Map<String, bool>> listVisibility(String listId) async {
@@ -480,12 +481,15 @@ class Api {
     return {for (final r in rows) r['user_id'] as String: r['can_view'] as bool};
   }
 
+  /// الحفظ بيحصل على السيرفر في RPC واحدة: بتكتب الصفوف وتفعّل is_private
+  /// لو فيه حد متشال، فالتقييد بيتطبق فعلاً في RLS.
   static Future<void> setListVisibility(String listId, Map<String, bool> map) async {
-    await client.from('list_visibility').delete().eq('list_id', listId);
-    if (map.isEmpty) return;
-    await client.from('list_visibility').insert([
-      for (final e in map.entries) {'list_id': listId, 'user_id': e.key, 'can_view': e.value}
-    ]);
+    await client.rpc('set_list_visibility', params: {
+      'p_list': listId,
+      'p_map': [
+        for (final e in map.entries) {'user_id': e.key, 'can_view': e.value}
+      ],
+    });
   }
 
   // ---------- focus (هشتغل عليه النهاردة) ----------

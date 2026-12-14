@@ -180,13 +180,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('اتمسح «${project.name}»', style: AppText.body)));
+        ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, content: Text('اتمسح «${project.name}»', style: AppText.body)));
       await context.read<AppState>().loadProjects(fresh: true);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('مقدرتش أحذف المشروع: $e', style: AppText.body)));
+        ..showSnackBar(SnackBar(duration: const Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, content: Text('مقدرتش أحذف المشروع: $e', style: AppText.body)));
     }
   }
 }

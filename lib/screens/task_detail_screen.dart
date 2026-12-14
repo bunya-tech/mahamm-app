@@ -128,7 +128,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         await _load();
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مقدرتش أرفع التسجيل.')));
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, content: Text('مقدرتش أرفع التسجيل.')));
         }
       } finally {
         if (mounted) setState(() => _busy = false);
@@ -137,7 +137,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     }
     if (!await _recorder.hasPermission()) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('التطبيق محتاج إذن المايك.')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, content: Text('التطبيق محتاج إذن المايك.')));
       }
       return;
     }
@@ -165,7 +165,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مقدرتش أرفع الصورة.')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, content: Text('مقدرتش أرفع الصورة.')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -239,16 +239,16 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       try {
                         await Api.deleteTask(t.id);
                       } catch (_) {
-                        messenger.showSnackBar(const SnackBar(content: Text('مقدرتش أحذف التاسك. جرب تاني.')));
+                        messenger.showSnackBar(const SnackBar(duration: Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, content: Text('مقدرتش أحذف التاسك. جرب تاني.')));
                         return;
                       }
                       if (!mounted) return;
                       Navigator.of(context).pop();
                       messenger
                         ..hideCurrentSnackBar()
-                        ..showSnackBar(SnackBar(
+                        ..showSnackBar(SnackBar(dismissDirection: DismissDirection.horizontal, 
                           content: Text('اتمسح «${t.title}»', style: AppText.body, maxLines: 2, overflow: TextOverflow.ellipsis),
-                          duration: const Duration(seconds: 5),
+                          duration: const Duration(seconds: 3),
                           behavior: SnackBarBehavior.floating,
                           margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                           backgroundColor: const Color(0xFFFFFFFF),

@@ -90,7 +90,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('مقدرتش أحذف الليستة.'), duration: Duration(seconds: 2)),
+        const SnackBar(dismissDirection: DismissDirection.horizontal, content: Text('مقدرتش أحذف الليستة.'), duration: Duration(seconds: 3)),
       );
       return;
     }

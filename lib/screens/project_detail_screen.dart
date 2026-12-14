@@ -244,7 +244,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('مقدرتش أحذف الليستة.'), duration: Duration(seconds: 2)),
+        const SnackBar(dismissDirection: DismissDirection.horizontal, content: Text('مقدرتش أحذف الليستة.'), duration: Duration(seconds: 3)),
       );
       return;
     }
@@ -457,8 +457,18 @@ class _ListCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(list.title, style: AppText.h3.copyWith(fontSize: 15),
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        list.title,
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.h3.copyWith(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          height: 1.35,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
                     ),
                     if (list.isPrivate)
                       const Padding(
@@ -496,7 +506,23 @@ class _ListCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text('${list.doneTasks}/${list.totalTasks} تاسك · ${list.percent}%', style: AppText.caption),
+                Row(
+                  children: [
+                    Text(
+                      '${list.doneTasks} من ${list.totalTasks} تاسكات',
+                      style: AppText.caption.copyWith(fontSize: 12.5, color: AppColors.textDim),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${list.percent}%',
+                      style: AppText.caption.copyWith(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textDim,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

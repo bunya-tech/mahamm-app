@@ -35,9 +35,13 @@ void showDeletedSnack(BuildContext context, {required String label, required Voi
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      SnackBar(
-        content: Text('اتمسح «$label»', style: AppText.body, maxLines: 2, overflow: TextOverflow.ellipsis),
-        duration: const Duration(seconds: 5),
+      SnackBar(dismissDirection: DismissDirection.horizontal, 
+        content: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => ScaffoldMessenger.of(context).hideCurrentSnackBar(),
+          child: Text('اتمسح «$label»', style: AppText.body, maxLines: 2, overflow: TextOverflow.ellipsis),
+        ),
+        duration: const Duration(seconds: 3),
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
         backgroundColor: const Color(0xFFFFFFFF),

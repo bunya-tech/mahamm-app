@@ -156,11 +156,11 @@ class ProfileScreen extends StatelessWidget {
     try {
       await Api.changePassword(pw.text);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اتغيرت كلمة السر')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, content: Text('اتغيرت كلمة السر')));
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مقدرتش أغير كلمة السر، جرب تاني.')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, content: Text('مقدرتش أغير كلمة السر، جرب تاني.')));
       }
     }
   }

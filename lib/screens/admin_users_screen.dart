@@ -71,7 +71,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     try {
       await Api.deleteUser(u.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, 
         content: Text('اتحذف ${u.fullName}', style: AppText.body),
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
@@ -81,7 +81,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       if (mounted) await context.read<AppState>().loadMyTasks(fresh: true);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 3), dismissDirection: DismissDirection.horizontal, 
         content: Text(e.toString(), style: AppText.body),
         backgroundColor: AppColors.rose.withValues(alpha: 0.9),
         behavior: SnackBarBehavior.floating,
