@@ -4,6 +4,7 @@ import '../config/app_config.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../services/api.dart';
 import '../widgets/common.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -57,6 +58,9 @@ class ProfileScreen extends StatelessWidget {
               const Divider(height: 1),
               _row(context, Icons.notifications_rounded, 'إشعارات غير مقروءة', '${state.unread}'),
               const Divider(height: 1),
+              _row(context, Icons.lock_reset_rounded, 'تغيير كلمة السر', '',
+                  onTap: () => _changePassword(context)),
+              const Divider(height: 1),
               _row(context, Icons.info_outline_rounded, 'إصدار التطبيق', AppConfig.appVersion),
             ],
           ),
@@ -87,8 +91,8 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, IconData icon, String label, String value) {
-    return Padding(
+  Widget _row(BuildContext context, IconData icon, String label, String value, {VoidCallback? onTap}) {
+    final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       child: Row(
         children: [
@@ -96,8 +100,68 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(child: Text(label, style: AppText.body.copyWith(fontSize: 13.5))),
           Text(value, style: AppText.caption.copyWith(color: AppColors.text, fontSize: 13)),
+          if (onTap != null) ...[
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textFaint),
+          ],
         ],
       ),
     );
+    if (onTap == null) return row;
+    return InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: row);
+  }
+
+  Future<void> _changePassword(BuildContext context) async {
+    final pw = TextEditingController();
+    final pw2 = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تغيير كلمة السر'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: pw,
+                obscureText: true,
+                autofillHints: const [AutofillHints.newPassword],
+                decoration: const InputDecoration(labelText: 'كلمة السر الجديدة'),
+                validator: (v) => (v == null || v.length < 6) ? 'الباسورد قصير' : null,
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: pw2,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'تأكيد كلمة السر'),
+                validator: (v) => v != pw.text ? 'مش زي بعض' : null,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) Navigator.of(ctx).pop(true);
+            },
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    if (save != true) return;
+    try {
+      await Api.changePassword(pw.text);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اتغيرت كلمة السر')));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مقدرتش أغير كلمة السر، جرب تاني.')));
+      }
+    }
   }
 }

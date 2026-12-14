@@ -58,6 +58,9 @@ class Api {
 
   static Future<void> signOut() => client.auth.signOut();
 
+  static Future<void> changePassword(String password) =>
+      client.auth.updateUser(UserAttributes(password: password));
+
   static Future<Profile> myProfile({bool fresh = false}) async {
     final row = await _cachedMap('profile:$userId',
         () => client.from('profiles').select().eq('id', userId).single(),
