@@ -442,25 +442,38 @@ class _NoteTile extends StatelessWidget {
 class _RemoteImage extends StatelessWidget {
   final String? path;
   const _RemoteImage({required this.path});
+
+  Widget _broken() => Container(
+        height: 120,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Center(
+          child: Icon(Icons.broken_image_outlined, color: AppColors.textFaint, size: 28),
+        ),
+      );
   @override
   Widget build(BuildContext context) {
     if (path == null) return const SizedBox.shrink();
     return FutureBuilder<String>(
       future: Api.signedMediaUrl(path!),
       builder: (context, snap) {
-        if (!snap.hasData) {
-          return Container(
-            height: 140,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Center(child: LoadingView()),
+        if (snap.hasData) {
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.network(snap.data!, height: 190, width: double.infinity, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _broken()),
           );
         }
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Image.network(snap.data!, height: 190, width: double.infinity, fit: BoxFit.cover),
+        if (snap.hasError) return _broken();
+        return Container(
+          height: 140,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: const Center(child: LoadingView()),
         );
       },
     );
