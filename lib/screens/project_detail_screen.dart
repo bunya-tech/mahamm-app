@@ -697,7 +697,7 @@ class _ListCard extends StatelessWidget {
               ),
             ),
           ),
-          _content(badge: _badge()),
+          _content(badge: _badge(), faintWatermark: true),
         ],
       ),
     );
