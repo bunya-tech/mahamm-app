@@ -114,11 +114,11 @@ class AppTheme {
         ),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
-        TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
-        TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
-        TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
-        TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
-        TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.android: SoftPageTransitionsBuilder(),
+        TargetPlatform.iOS: SoftPageTransitionsBuilder(),
+        TargetPlatform.macOS: SoftPageTransitionsBuilder(),
+        TargetPlatform.windows: SoftPageTransitionsBuilder(),
+        TargetPlatform.linux: SoftPageTransitionsBuilder(),
       }),
       textSelectionTheme: const TextSelectionThemeData(cursorColor: AppColors.violet),
       dividerTheme: const DividerThemeData(color: AppColors.stroke, thickness: 1),
@@ -136,4 +136,37 @@ class AppText {
   static const caption = TextStyle(fontFamily: 'Cairo', fontSize: 12, color: AppColors.textFaint, height: 1.5, letterSpacing: 0.1);
   static const label = TextStyle(fontFamily: 'Cairo', fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textDim);
   static const button = TextStyle(fontFamily: 'Cairo', fontSize: 15.5, fontWeight: FontWeight.w700, color: Colors.white);
+}
+
+/// انتقال ناعم بين الشاشات: تلاشي + حركة خفيفة لفوق، ٢٦٠ مللي.
+class SoftPageTransitionsBuilder extends PageTransitionsBuilder {
+  const SoftPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 260);
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOut,
+      reverseCurve: Curves.easeIn,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.035),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
 }
