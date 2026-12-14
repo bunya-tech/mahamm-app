@@ -170,22 +170,21 @@ class _TodayCard extends StatelessWidget {
     return GlassCard(
       padding: const EdgeInsets.all(20),
       radius: 30,
-      gradient: const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [Color(0xFFF3F4F6), Color(0xFFF3F4F6)],
-      ),
+      color: const Color(0xFF16A34A),
+      border: Border.all(color: const Color(0xFF15803D), width: 1),
       child: Row(
         children: [
           ProgressRing(
             value: percent / 100,
             size: 92,
             stroke: 9,
+            gradient: const LinearGradient(colors: [Color(0xFF15803D), Color(0xFF15803D)]),
+            track: const Color(0x4DFFFFFF),
             center: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('$percent%', style: AppText.h3),
-                Text('إنجاز', style: AppText.caption.copyWith(fontSize: 10)),
+                Text('$percent%', style: AppText.h3.copyWith(color: Colors.white)),
+                Text('إنجاز', style: AppText.caption.copyWith(fontSize: 10, color: Colors.white)),
               ],
             ),
           ),
@@ -194,9 +193,10 @@ class _TodayCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('ملخص شغلك', style: AppText.h3),
+                Text('ملخص شغلك', style: AppText.h3.copyWith(color: Colors.white)),
                 const SizedBox(height: 4),
-                Text('محسوب من حالات التاسكات المسندة لك', style: AppText.caption),
+                Text('محسوب من حالات التاسكات المسندة لك',
+                    style: AppText.caption.copyWith(color: const Color(0xE6FFFFFF))),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -230,16 +230,20 @@ class _MiniStat extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.28)),
+          border: Border.all(color: Colors.white),
         ),
         child: Column(
           children: [
             Text('$value',
-                style: TextStyle(
-                    fontFamily: 'IBM Plex Sans Arabic', fontSize: 17, fontWeight: FontWeight.w800, color: color)),
-            Text(label, style: AppText.caption.copyWith(fontSize: 10.5)),
+                style: const TextStyle(
+                    fontFamily: 'IBM Plex Sans Arabic',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF111827))),
+            Text(label,
+                style: AppText.caption.copyWith(fontSize: 10.5, color: const Color(0xFF4B5563))),
           ],
         ),
       ),

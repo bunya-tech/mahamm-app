@@ -68,6 +68,18 @@ class AppTheme {
         bodyColor: AppColors.text,
         displayColor: AppColors.text,
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 6,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(
+            fontFamily: 'IBM Plex Sans Arabic', fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -88,6 +100,7 @@ class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: const Color(0xFFFFFFFF),
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         titleTextStyle: const TextStyle(
             fontFamily: 'IBM Plex Sans Arabic', fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text),
