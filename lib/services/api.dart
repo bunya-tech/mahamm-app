@@ -237,6 +237,44 @@ class Api {
         )).toList();
   }
 
+  /// كتالوج الصلاحيات.
+  static Future<List<PermissionDef>> permissions() async {
+    final rows = await client.from('app_permissions').select('key, label, grp, position').order('position');
+    return rows.map((e) => PermissionDef(
+          key: e['key'] as String,
+          label: e['label'] as String,
+          group: e['grp'] as String? ?? 'general',
+        )).toList();
+  }
+
+  static Future<Set<String>> rolePermissions(String roleId) async {
+    final rows = await client.from('role_permissions').select('permission_key').eq('role_id', roleId);
+    return rows.map((e) => e['permission_key'] as String).toSet();
+  }
+
+  static Future<String> createRole(String name, Set<String> keys) async {
+    final row = await client.from('app_roles').insert({'name': name}).select('id').single();
+    final id = row['id'] as String;
+    await _writeRolePermissions(id, keys);
+    return id;
+  }
+
+  static Future<void> updateRole(String roleId, String name, Set<String> keys) async {
+    await client.from('app_roles').update({'name': name, 'updated_at': DateTime.now().toIso8601String()}).eq('id', roleId);
+    await _writeRolePermissions(roleId, keys);
+  }
+
+  static Future<void> _writeRolePermissions(String roleId, Set<String> keys) async {
+    await client.from('role_permissions').delete().eq('role_id', roleId);
+    if (keys.isEmpty) return;
+    await client.from('role_permissions')
+        .insert([for (final k in keys) {'role_id': roleId, 'permission_key': k}]);
+  }
+
+  static Future<void> deleteRole(String roleId) async {
+    await client.from('app_roles').delete().eq('id', roleId);
+  }
+
   static Future<void> setMemberRole(String projectId, String userId, String roleKey) async {
     await client.from('project_members').update({'role': roleKey, 'role_id': null}).eq('project_id', projectId).eq('user_id', userId);
   }

@@ -358,3 +358,12 @@ class AppRoleDef {
     required this.isOwner,
   });
 }
+
+
+/// صلاحية واحدة من الكتالوج.
+class PermissionDef {
+  final String key;
+  final String label;
+  final String group;
+  const PermissionDef({required this.key, required this.label, required this.group});
+}

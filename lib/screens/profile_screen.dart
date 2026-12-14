@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../services/api.dart';
 import '../widgets/common.dart';
+import 'roles_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -61,6 +62,12 @@ class ProfileScreen extends StatelessWidget {
               _row(context, Icons.lock_reset_rounded, 'تغيير كلمة السر', '',
                   onTap: () => _changePassword(context)),
               const Divider(height: 1),
+              if (state.isAdmin) ...[
+                _row(context, Icons.shield_outlined, 'الأدوار والصلاحيات', '',
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const RolesScreen()))),
+                const Divider(height: 1),
+              ],
               _row(context, Icons.info_outline_rounded, 'إصدار التطبيق', AppConfig.appVersion),
             ],
           ),
