@@ -14,7 +14,7 @@ import '../widgets/skeleton.dart';
 import 'task_detail_screen.dart';
 import 'visibility_screen.dart';
 
-enum _Filter { all, mine, issue }
+enum _Filter { all, mine, issue, urgent }
 
 class ListDetailScreen extends StatefulWidget {
   final TaskListModel list;
@@ -123,6 +123,10 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
         return rows.where((t) => t.assigneeId != null && t.assigneeId == me).toList();
       case _Filter.issue:
         return rows.where((t) => t.status == TaskStatus.issue).toList();
+      case _Filter.urgent:
+        return rows
+            .where((t) => t.priority == TaskPriority.high || t.priority == TaskPriority.urgent)
+            .toList();
       case _Filter.all:
         return rows;
     }
@@ -268,6 +272,9 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                     _filterChip('المسند ليّا', _Filter.mine, null),
                     const SizedBox(width: 8),
                     _filterChip('فيه مشكلة', _Filter.issue, _tasks.where((t) => t.status == TaskStatus.issue).length),
+                    const SizedBox(width: 8),
+                    _filterChip('مهم/عاجل', _Filter.urgent,
+                        _tasks.where((t) => t.priority == TaskPriority.high || t.priority == TaskPriority.urgent).length),
                   ],
                 ),
               ),
