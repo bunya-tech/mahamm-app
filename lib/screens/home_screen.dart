@@ -293,6 +293,21 @@ class TaskCard extends StatelessWidget {
             if (saved) await state.loadMyTasks(fresh: true);
           },
         ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(
+            state.focus.contains(task.id) ? Icons.bolt_rounded : Icons.bolt_outlined,
+            color: AppColors.violet,
+          ),
+          title: Text(
+            state.focus.contains(task.id) ? 'شيلها من النهاردة' : 'أضفها للنهاردة',
+            style: AppText.body.copyWith(fontWeight: FontWeight.w700),
+          ),
+          onTap: () {
+            Navigator.of(context).pop();
+            state.toggleFocus(task.id);
+          },
+        ),
       ],
     );
   }
@@ -316,6 +331,7 @@ class TaskCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () => state.toggleFocus(task.id),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
