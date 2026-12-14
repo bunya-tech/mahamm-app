@@ -92,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 18),
           _TodayCard(
             percent: percent,
+            total: total,
             open: open,
             done: done,
             issue: tasks.where((t) => t.status == TaskStatus.issue).length,
@@ -174,12 +175,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _TodayCard extends StatelessWidget {
   final int percent;
+  final int total;
   final int open;
   final int done;
   final int issue;
   final int working;
   const _TodayCard(
-      {required this.percent, required this.open, required this.done, required this.issue, required this.working});
+      {required this.percent,
+      required this.total,
+      required this.open,
+      required this.done,
+      required this.issue,
+      required this.working});
 
   @override
   Widget build(BuildContext context) {
