@@ -43,6 +43,7 @@ class _QuickAddTaskState extends State<_QuickAddTask> {
   String? _listName;
   String? _projectId;
   String? _assignee;
+  DateTime? _due;
   TaskPriority _priority = TaskPriority.medium;
   bool _advanced = false;
   bool _saving = false;
@@ -99,6 +100,7 @@ class _QuickAddTaskState extends State<_QuickAddTask> {
         title: t,
         priority: _priority,
         assigneeId: _assignee,
+        dueDate: _due,
       );
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -256,6 +258,46 @@ class _QuickAddTaskState extends State<_QuickAddTask> {
                         ),
                       ),
                   ],
+                ),
+                const SizedBox(height: 14),
+                Text('تاريخ التسليم', style: AppText.label),
+                const SizedBox(height: 8),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () async {
+                    final d = await showDatePicker(
+                      context: context,
+                      initialDate: _due ?? DateTime.now(),
+                      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                      lastDate: DateTime.now().add(const Duration(days: 730)),
+                    );
+                    if (d != null) setState(() => _due = d);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.stroke),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.event_outlined, size: 18, color: AppColors.textDim),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _due == null ? 'من غير تاريخ' : '${_due!.year}-${_due!.month.toString().padLeft(2, '0')}-${_due!.day.toString().padLeft(2, '0')}',
+                            style: AppText.body,
+                          ),
+                        ),
+                        if (_due != null)
+                          GestureDetector(
+                            onTap: () => setState(() => _due = null),
+                            child: const Icon(Icons.close_rounded, size: 16, color: AppColors.textFaint),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
               if (_err != null) ...[
